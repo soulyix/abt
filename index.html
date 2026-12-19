@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050505">
+  <title>soulyix</title>
+  <meta property="og:type" content="website">
+  <link rel="icon" href="img/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- background layers -->
+  <div class="bg-layers" aria-hidden="true">
+    <div class="bg-layer bg-dots"></div>
+    <div class="bg-layer bg-glow-top"></div>
+    <div class="bg-layer bg-glow-bottom"></div>
+  </div>
+
+  <!-- header -->
+  <header class="header">
+    <a href="#top" class="header__brand">
+      <span class="header__avatar"><img src="img/pfp.jpg" alt="pfp"></span>
+      <span class="header__name">soulyix<span class="header__domain">.space</span></span>
+    </a>
+
+    <nav class="nav" id="nav">
+      <a href="#about" data-i18n="nav.about">обо мне</a>
+      <a href="#stack" data-i18n="nav.stack">стек</a>
+      <a href="#projects" data-i18n="nav.projects">проекты</a>
+      <a href="#contacts" data-i18n="nav.contacts">контакты</a>
+    </nav>
+
+    <div class="header__actions">
+      <div class="lang" role="group" aria-label="Language">
+        <button class="lang__btn" data-lang="ru" aria-pressed="true">RU</button>
+        <button class="lang__btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav">☰</button>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- hero -->
+    <section class="hero container">
+      <div class="hero__avatar">
+        <div class="hero__avatar-surface">
+          <img src="img/pfp.jpg" alt="pfp" id="heroAvatar">
+          <span class="hero__avatar-ph">★︎</span>
+        </div>
+      </div>
+
+      <h1 class="hero__title"><span class="hero__name" data-i18n="hero.name">soulyix</span><span class="accent">.</span></h1>
+      <p class="hero__text" data-i18n="hero.text">разработчик, в основном занимаюсь веб-разработкой. немного дизайна, автоматизации и всего остального.</p>
+      <ul class="hero__skills">
+        <li><b>JavaScript</b><span data-i18n="hero.s1">Backend</span></li>
+        <li><b>JS / TS</b><span data-i18n="hero.s2">Frontend</span></li>
+        <li><b>Python</b><span data-i18n="hero.s3">Automation</span></li>
+      </ul>
+
+      <div class="hero__links">
+        <a href="https://t.me/dyzr7x" target="_blank" rel="noopener" class="chip"><i class="bi bi-telegram"></i>@dyzr7x</a>
+        <a href="https://github.com/soulyix" target="_blank" rel="noopener" class="chip"><i class="bi bi-github"></i>@soulyix</a>
+      </div>
+    </section>
+
+    <!-- player -->
+    <section class="container reveal">
+      <div class="player glass">
+        <div class="player__top">
+          <div class="player__cover"><img src="img/retardead.jpeg" alt="♪"></div>
+          <div class="player__info">
+              <strong>Intro</strong>
+              <span>retardead</span>
+          </div>
+          <div class="player__controls">
+            <div class="player__volume-wrap">
+              <button class="player__mute" id="muteBtn" aria-label="Mute" aria-expanded="false" aria-controls="volumePanel" type="button">
+                <svg class="icon-volume" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+                <svg class="icon-muted" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+              </button>
+              <div class="player__volume-slider-wrap" id="volumePanel" inert>
+                <input type="range" class="player__volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+              </div>
+            </div>
+            <button class="player__nav" id="prevBtn" aria-label="Previous" type="button">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button class="player__play" id="playBtn" aria-label="Play" type="button">
+              <svg class="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button class="player__nav" id="nextBtn" aria-label="Next" type="button">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="player__bottom">
+          <div class="player__progress" id="progressBar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-disabled="true">
+            <div class="player__progress-track">
+              <div class="player__progress-fill" id="playProgress"></div>
+              <div class="player__progress-thumb" id="progressThumb"></div>
+            </div>
+            <div class="player__time">
+              <span id="currentTime">0:00</span>
+              <span id="totalTime">0:00</span>
+            </div>
+          </div>
+          <button class="player__playlist-toggle" id="playlistToggle" type="button" aria-expanded="false" aria-controls="playlist">
+            <span class="player__playlist-text" data-i18n="player.playlist">Весь плейлист</span>
+            <span class="player__playlist-count">(<span id="playlistCount">0</span>)</span>
+            <svg class="player__playlist-arrow" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+          </button>
+          <div class="player__playlist" id="playlist" hidden inert>
+            <ul class="player__playlist-items" id="playlistItems"></ul>
+          </div>
+        </div>
+        <audio id="audio" preload="none" src="audio/song.mp3" type="audio/mp3"></audio>
+      </div>
+    </section>
+
+    <!-- line -->
+    <div class="marquee container" aria-hidden="true">
+      <div class="marquee__track" id="marquee"></div>
+    </div>
+
+
+    <!-- abt me -->
+    <section class="section container reveal" id="about">
+      <div class="section__title-hover"><h2 class="section__title" data-i18n="about.title">Обо мне</h2></div>
+      <div class="glass about">
+        <div class="about__groups">
+          <section aria-labelledby="about-personal">
+            <h3 class="about__heading" id="about-personal">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>
+              <span data-i18n="about.personal">Личное</span>
+            </h3>
+            <dl>
+              <div class="about__row"><dt data-i18n="about.country">Страна</dt><dd data-i18n="about.countryV">Казахстан</dd></div>
+              <div class="about__row"><dt data-i18n="about.city">Город</dt><dd data-i18n="about.cityV">Алматы</dd></div>
+              <div class="about__row"><dt data-i18n="about.langs">Языки</dt><dd data-i18n="about.langsV">Русский / Английский</dd></div>
+              <div class="about__row"><dt data-i18n="about.interests">Интересы</dt><dd data-i18n="about.interestsV">Технологии, дизайн</dd></div>
+            </dl>
+          </section>
+          <section aria-labelledby="about-development">
+            <h3 class="about__heading" id="about-development">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16"/></svg>
+              <span data-i18n="about.development">Разработка</span>
+            </h3>
+            <dl>
+              <div class="about__row"><dt data-i18n="about.focus">Фокус</dt><dd data-i18n="about.focusV">Веб-разработка / Автоматизация</dd></div>
+              <div class="about__row"><dt data-i18n="about.os">ОС</dt><dd>Arch Linux</dd></div>
+              <div class="about__row"><dt data-i18n="about.editor">Редактор</dt><dd>VS Code</dd></div>
+              <div class="about__row"><dt data-i18n="about.goal">Цель</dt><dd data-i18n="about.goalV">Full-Stack разработка</dd></div>
+            </dl>
+          </section>
+        </div>
+        <p class="about__note" data-i18n="about.note">~/about</p>
+      </div>
+    </section>
+
+    <!-- stack -->
+    <section class="section container reveal" id="stack">
+      <div class="section__head">
+        <div class="section__title-hover"><h2 class="section__title" data-i18n="stack.title">Стек</h2></div>
+        <span class="count"><span id="stackCount">0</span> <span data-i18n="stack.packages">пакетов</span></span>
+      </div>
+
+      <!-- main -->
+      <h3 class="subtitle"><span class="subtitle__tag">main</span><span class="subtitle__line"></span></h3>
+      <ul class="stack">
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#html"/></svg></span>
+            <strong>HTML</strong><em>v1.0.0</em>
+          </div>
+          <p>Web Structure & Markup</p>
+          <span class="level level--sr">Sr.</span>
+        </li>
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#css"/></svg></span>
+            <strong>CSS</strong><em>v0.7.0</em>
+          </div>
+          <p>Styling & Responsive Design</p>
+          <span class="level level--mid">Mid.</span>
+        </li>
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#javascript"/></svg></span>
+            <strong>JavaScript</strong><em>v0.4.0</em>
+          </div>
+          <p>Frontend & Backend Development</p>
+          <span class="level level--jr">Jr.</span>
+        </li>
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#typescript"/></svg></span>
+            <strong>TypeScript</strong><em>v0.1.0</em>
+          </div>
+          <p>Frontend & Backend Development</p>
+          <span class="level level--jr">Jr.</span>
+        </li>
+      </ul>
+
+      <!-- also -->
+      <h3 class="subtitle"><span class="subtitle__tag">also</span><span class="subtitle__line"></span></h3>
+      <ul class="stack">
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#python"/></svg></span>
+            <strong>Python</strong><em>v0.2.0</em>
+          </div>
+          <p>Scripting & Automation</p>
+          <span class="level level--jr">Jr.</span>
+        </li>
+      </ul>
+
+      <!-- tools -->
+      <h3 class="subtitle"><span class="subtitle__tag">tools</span><span class="subtitle__line"></span></h3>
+      <ul class="stack">
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#git"/></svg></span>
+            <strong>Git</strong><em>v0.8.0</em>
+          </div>
+          <p>Version Control & Collaboration</p>
+          <span class="level level--mid">Mid.</span>
+        </li>
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#vscode"/></svg></span>
+            <strong>VS Code</strong><em>v1.0.0</em>
+          </div>
+          <p>Code Editing & Debugging</p>
+          <span class="level level--mid">Mid.</span>
+        </li>
+        <li class="glass pkg">
+          <div class="pkg__top">
+            <span class="pkg__icon" aria-hidden="true"><svg><use href="img/stack.svg#linux"/></svg></span>
+            <strong>Linux</strong><em>v0.7.0</em>
+          </div>
+          <p>Command Line & System Administration</p>
+          <span class="level level--mid">Mid.</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- projects -->
+    <section class="section container reveal" id="projects">
+      <div class="section__title-hover"><h2 class="section__title" data-i18n="projects.title">Проекты</h2></div>
+      <div class="projects">
+        <article class="glass project">
+          <div class="project__cover">
+            <img src="img/project1.png" alt="preview" loading="lazy">
+          </div>
+          <h3 data-i18n="projects.name1">NOIR - Концепт веб-студии</h3>
+          <p data-i18n="projects.text1">Демонстрационный сайт вымышленной веб-студии с адаптивным дизайном, интерактивными элементами, переключением тем и поддержкой двух языков.</p>
+          <ul class="tags"><li>HTML</li><li>CSS</li><li>JS</li></ul>
+          <div class="project__links"><a target="_blank" rel="noopener" href="https://soulyix.github.io/noir-concept/" data-i18n="projects.demo">демо →</a>
+          <a target="_blank" rel="noopener" href="https://github.com/soulyix/noir-concept" data-i18n="projects.code">код →</a></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- contacts -->
+    <section class="section container reveal" id="contacts">
+      <div class="section__title-hover"><h2 class="section__title" data-i18n="contacts.title">Контакты</h2></div>
+      <div class="contacts">
+        <a href="https://t.me/dyzr7x" target="_blank" rel="noopener" class="glass contact">
+          <span class="contact__top" aria-hidden="true">
+            <span class="contact__icon"><svg><use href="img/contacts.svg#telegram"/></svg></span>
+            <span class="contact__arrow">↗</span>
+          </span>
+          <b>@dyzr7x</b><span class="contact__platform">telegram</span>
+        </a>
+        <a href="https://github.com/soulyix" target="_blank" rel="noopener" class="glass contact">
+          <span class="contact__top" aria-hidden="true">
+            <span class="contact__icon"><svg><use href="img/contacts.svg#github"/></svg></span>
+            <span class="contact__arrow">↗</span>
+          </span>
+          <b>@soulyix</b><span class="contact__platform">github</span>
+        </a>
+        <a href="https://discord.com/users/409126522767540234" target="_blank" rel="noopener" class="glass contact">
+          <span class="contact__top" aria-hidden="true">
+            <span class="contact__icon"><svg><use href="img/contacts.svg#discord"/></svg></span>
+            <span class="contact__arrow">↗</span>
+          </span>
+          <b>@gi4j</b><span class="contact__platform">discord</span>
+        </a>
+        <a href="https://www.instagram.com/sss0ulyyixx/" target="_blank" rel="noopener" class="glass contact">
+          <span class="contact__top" aria-hidden="true">
+            <span class="contact__icon"><svg><use href="img/contacts.svg#instagram"/></svg></span>
+            <span class="contact__arrow">↗</span>
+          </span>
+          <b>@sss0ulyyixx</b><span class="contact__platform">instagram</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- git+now -->
+    <section class="section container reveal">
+      <div class="grid2">
+        <div class="glass block github-card" id="github-card">
+          <div class="github-card__head">
+            <span class="github-card__icon" aria-hidden="true"><svg><use href="img/contacts.svg#github"/></svg></span>
+            <div>
+              <h2 class="section__title section__title--sm">GitHub</h2>
+              <p class="github-card__handle">@soulyix</p>
+            </div>
+            <a class="github-card__profile" href="https://github.com/soulyix" target="_blank" rel="noopener">
+              <span data-i18n="gh.profile">Открыть профиль</span><span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="stats">
+            <div><b data-github-count="public_repos">—</b><span data-i18n="gh.public">Открытые репозитории</span></div>
+            <div><b data-github-count="followers">—</b><span data-i18n="gh.followers">Подписчики</span></div>
+            <div><b data-github-count="contributions">—</b><span data-i18n="gh.contributions">Вклады за 12 месяцев</span></div>
+            <div><b data-github-year>—</b><span data-i18n="gh.since">Год регистрации</span></div>
+          </div>
+          <p class="github-card__status" data-i18n="gh.unavailable" data-github-error hidden role="status">Данные GitHub недоступны.</p>
+          <p class="github-card__status" data-i18n="gh.cached" data-github-stale hidden role="status">Показаны сохранённые данные.</p>
+          <div class="github-card__foot">
+            <span class="github-card__visibility" data-i18n="gh.visibility">Публичный профиль</span>
+            <a href="https://github.com/soulyix" target="_blank" rel="noopener">github.com/soulyix</a>
+          </div>
+        </div>
+
+        <section class="glass block almaty" aria-labelledby="almaty-title">
+          <div class="almaty__sky" aria-hidden="true">
+            <div class="almaty__clouds"></div>
+            <div class="almaty__mist"></div>
+          </div>
+          <header class="almaty__head">
+            <h2 id="almaty-title">
+              <svg class="almaty__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              <span><span data-i18n="now.city">Алматы</span> <span class="almaty__country">/ <span data-i18n="now.country">Казахстан</span></span></span>
+            </h2>
+            <span class="almaty__zone">UTC+5</span>
+          </header>
+          <div class="almaty__main">
+            <div>
+              <time class="almaty__clock" id="almaty-clock">--:--:--</time>
+              <p class="almaty__date" id="almaty-date"></p>
+            </div>
+            <div class="almaty__weather">
+              <a class="almaty__source" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+              <div class="almaty__reading">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><use data-weather-icon/></svg>
+                <strong data-weather-value="temperature_2m">—</strong>
+              </div>
+              <p data-weather-condition>—</p>
+            </div>
+          </div>
+          <dl class="almaty__details">
+            <div><dt data-i18n="now.feels">Ощущается как</dt><dd data-weather-value="apparent_temperature">—</dd></div>
+            <div><dt data-i18n="now.humidity">Влажность</dt><dd data-weather-value="relative_humidity_2m">—</dd></div>
+            <div><dt data-i18n="now.wind">Ветер</dt><dd data-weather-value="wind_speed_10m">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="glass block learning" aria-labelledby="learning-title">
+          <header class="learning__head">
+            <h2 id="learning-title" class="section__title section__title--sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v15m0-15C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1Z"/></svg>
+              <span data-i18n="learning.title">Сейчас изучаю</span>
+            </h2>
+            <span class="learning__status" data-i18n="learning.status">В процессе</span>
+          </header>
+          <ul class="learning__list">
+            <li><strong>TypeScript</strong><span data-i18n="learning.1">Backend</span></li>
+            <li><strong>React</strong><span data-i18n="learning.2">Основы</span></li>
+            <li><strong>Python</strong><span data-i18n="learning.3">Закрепление изученного</span></li>
+          </ul>
+          <p class="learning__note"><span aria-hidden="true">✦</span> <span data-i18n="learning.note">~/learning</span></p>
+        </section>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p class="footer__thanks"><span data-i18n="footer.thanks">Спасибо, что заглянули</span> <span class="footer__star" aria-hidden="true">✦</span></p>
+      <span class="footer__name" role="img" aria-label="soulyix.space">soulyix<span class="footer__domain">.space</span></span>
+      <div class="footer__bottom">
+        <div>
+          <p data-i18n="footer.credit">Дизайн и разработка - soulyix</p>
+          <p>© 2026</p>
+        </div>
+        <a class="footer__top" href="#"><span data-i18n="footer.top">Наверх</span><span class="footer__arrow" aria-hidden="true">↑</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script src="animations.js"></script>
+</body>
+</html>
