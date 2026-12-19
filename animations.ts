@@ -250,18 +250,29 @@ function createAnimatedLetter(character: string, prefix: string) {
   resize.observe(unit);
 })();
 
-void (async () => {
+(() => {
   const card = document.getElementById("github-card");
   if (!card) return;
 
+  const refreshInterval = 5 * 60 * 1000;
+  const animatedCounts = new Map<string, { element: Element | null; value: number; complete: boolean }>();
   const animateCounts = (values: { field: string; value: number }[]) => {
-    const counts = values.map(({ field, value }) => ({
-      element: card.querySelector(`[data-github-count="${field}"]`),
-      value
-    }));
+    const counts = values.flatMap(({ field, value }) => {
+      const existing = animatedCounts.get(field);
+      if (existing) {
+        existing.value = value;
+        if (existing.complete && existing.element) existing.element.textContent = String(value);
+        return [];
+      }
+      const count = { element: card.querySelector(`[data-github-count="${field}"]`), value, complete: false };
+      animatedCounts.set(field, count);
+      return [count];
+    });
+    if (!counts.length) return;
     const render = (progress: number) => {
-      for (const { element, value } of counts) {
-        if (element) element.textContent = String(Math.round(value * progress));
+      for (const count of counts) {
+        if (count.element) count.element.textContent = String(Math.round(count.value * progress));
+        count.complete = progress === 1;
       }
     };
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -284,92 +295,128 @@ void (async () => {
     observer.observe(card);
   };
 
-  const loadContributions = async () => {
-    const cacheKey = "github-contributions:soulyix";
-    const isCount = (value: unknown): value is number =>
-      typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-    try {
-      const cached = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
-      const age = Date.now() - cached?.savedAt;
-      if (age >= 0 && age < 60 * 60 * 1000 && isCount(cached.total)) {
-        animateCounts([{ field: "contributions", value: cached.total }]);
-        return;
-      }
-    } catch {
-      // A blocked or invalid cache should not prevent a live request.
-    }
-
-    try {
-      const response = await fetch("https://github-contributions-api.jogruber.de/v4/soulyix?y=last", {
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!response.ok) return;
-
-      const data = await response.json();
-      const total: unknown = data?.total?.lastYear;
-      if (isCount(total)
-        && Array.isArray(data.contributions) && data.contributions.length > 0) {
-        animateCounts([{ field: "contributions", value: total }]);
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), total }));
-        } catch {
-          // The count is already available for this page.
-        }
-      }
-    } catch {
-      // Keep the dash when contribution data is unavailable.
-    }
-  };
-  void loadContributions();
-
+  const isCount = (value: unknown): value is number =>
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
   const fields = ["public_repos", "followers"] as const;
   type Profile = Record<(typeof fields)[number], number> & { created_at: string };
-  type Cache = { savedAt: number; profile: Profile };
-  const cacheKey = "github-profile:soulyix";
   const isProfile = (value: unknown): value is Profile => {
     if (!value || typeof value !== "object") return false;
     const profile = value as Partial<Profile>;
-    return fields.every((field) => {
-      const count = profile[field];
-      return typeof count === "number" && Number.isSafeInteger(count) && count >= 0;
-    }) && typeof profile.created_at === "string" && Number.isFinite(Date.parse(profile.created_at));
+    return fields.every((field) => isCount(profile[field]))
+      && typeof profile.created_at === "string" && Number.isFinite(Date.parse(profile.created_at));
   };
 
-  let cached: Cache | undefined;
-  try {
-    const entry = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
-    if (Number.isFinite(entry?.savedAt) && isProfile(entry.profile)) cached = entry;
-  } catch {
-    // A blocked or invalid cache should not prevent fetching the profile.
-  }
-
-  let profile = cached?.profile;
-  const cacheAge = cached ? Date.now() - cached.savedAt : Infinity;
-  if (cacheAge < 0 || cacheAge >= 15 * 60 * 1000) {
-    try {
-      const response = await fetch("https://api.github.com/users/soulyix", {
-        headers: { Accept: "application/vnd.github+json" },
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!response.ok) throw new Error(`GitHub API: ${response.status}`);
-      const data: unknown = await response.json();
-      if (!isProfile(data)) throw new Error("Invalid GitHub profile");
-      const { public_repos, followers, created_at } = data;
-      profile = { public_repos, followers, created_at };
+  const createLoader = <T>(
+    cacheKey: string, cacheField: string, isValid: (value: unknown) => value is T,
+    url: string, parse: (data: unknown) => unknown, render: (value: T) => void,
+    headers?: HeadersInit
+  ) => {
+    let savedAt = -Infinity;
+    let nextAt = 0;
+    let hasValue = false;
+    let failed = false;
+    const readCache = () => {
       try {
-        localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), profile }));
+        const entry = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
+        if (Number.isFinite(entry?.savedAt) && entry.savedAt > savedAt
+          && isValid(entry[cacheField])) {
+          savedAt = entry.savedAt;
+          nextAt = savedAt <= Date.now() ? savedAt + refreshInterval : 0;
+          hasValue = true;
+          failed = false;
+          render(entry[cacheField]);
+        }
       } catch {
-        // The fresh response is still usable when storage is unavailable.
+        // Invalid or unavailable storage should not prevent a live request.
       }
-    } catch {
-      card.querySelector(profile ? "[data-github-stale]" : "[data-github-error]")?.removeAttribute("hidden");
-    }
-  }
-  if (!profile) return;
+    };
+    readCache();
 
-  const year = card.querySelector("[data-github-year]");
-  if (year) year.textContent = String(new Date(profile.created_at).getUTCFullYear());
-  animateCounts(fields.map((field) => ({ field, value: profile[field] })));
+    return {
+      get nextAt() { return nextAt; },
+      get hasValue() { return hasValue; },
+      get failed() { return failed; },
+      async refresh() {
+        readCache();
+        if (Date.now() < nextAt) return;
+        let retryAt = 0;
+        try {
+          const response = await fetch(url, { headers, cache: "no-cache", signal: AbortSignal.timeout(8000) });
+          const retryAfter = response.headers.get("Retry-After");
+          if (retryAfter) {
+            const seconds = Number(retryAfter);
+            retryAt = Number.isFinite(seconds) ? Date.now() + seconds * 1000 : Date.parse(retryAfter) || 0;
+          }
+          if (response.headers.get("X-RateLimit-Remaining") === "0") {
+            retryAt = Math.max(retryAt, Number(response.headers.get("X-RateLimit-Reset")) * 1000 || 0);
+          }
+          if (!response.ok) throw new Error(`GitHub API: ${response.status}`);
+          const value = parse(await response.json());
+          if (!isValid(value)) throw new Error("Invalid GitHub data");
+          savedAt = Date.now();
+          hasValue = true;
+          failed = false;
+          render(value);
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ savedAt, [cacheField]: value }));
+          } catch {
+            // The live response is still available if storage is blocked.
+          }
+        } catch {
+          failed = true;
+        }
+        nextAt = Math.max(Date.now() + refreshInterval, retryAt);
+      }
+    };
+  };
+
+  try {
+    localStorage.removeItem("github-contributions:soulyix");
+  } catch {
+    // Storage may be unavailable.
+  }
+
+  const loaders = [
+    createLoader("github-contributions:soulyix:v2", "total", isCount,
+      "https://github-contributions-api.jogruber.de/v4/soulyix?y=last",
+      (data) => {
+        const payload = data as { total?: { lastYear?: unknown }; contributions?: unknown } | null;
+        return Array.isArray(payload?.contributions) && payload.contributions.length > 0
+          ? payload.total?.lastYear : undefined;
+      },
+      (value) => animateCounts([{ field: "contributions", value }]),
+      { "Cache-Control": "no-cache" }
+    ),
+    createLoader("github-profile:soulyix", "profile", isProfile,
+      "https://api.github.com/users/soulyix",
+      (data) => isProfile(data) ? { public_repos: data.public_repos, followers: data.followers, created_at: data.created_at } : undefined,
+      (profile) => {
+        const year = card.querySelector("[data-github-year]");
+        if (year) year.textContent = String(new Date(profile.created_at).getUTCFullYear());
+        animateCounts(fields.map((field) => ({ field, value: profile[field] })));
+      },
+      { Accept: "application/vnd.github+json" }
+    )
+  ];
+
+  let timer: number | undefined;
+  let refreshing = false;
+  const refresh = async () => {
+    window.clearTimeout(timer);
+    if (refreshing || document.hidden) return;
+    refreshing = true;
+    await Promise.all(loaders.map((loader) => loader.refresh()));
+    const unavailable = loaders.some((loader) => loader.failed && !loader.hasValue);
+    card.querySelector("[data-github-error]")?.toggleAttribute("hidden", !unavailable);
+    card.querySelector("[data-github-stale]")?.toggleAttribute("hidden",
+      unavailable || !loaders.some((loader) => loader.failed && loader.hasValue));
+    refreshing = false;
+    if (!document.hidden) {
+      timer = window.setTimeout(refresh, Math.max(0, Math.min(...loaders.map((loader) => loader.nextAt)) - Date.now()));
+    }
+  };
+  document.addEventListener("visibilitychange", () => void refresh());
+  void refresh();
 })();
 
 (() => {
