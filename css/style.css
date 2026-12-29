@@ -191,8 +191,9 @@ h1,h2,h3{font-weight:400;letter-spacing:-.01em}
   .clock{display:none}
   .wordmark{font-size:27vw}
   .brand{font-size:24px}
-  .hero-foot{flex-direction:column;align-items:flex-start}
-  .hero-foot .cue{align-self:flex-end}
+  .hero-foot{align-items:center;gap:12px}
+  .hero-foot p{min-width:0}
+  .hero-foot .cue{flex:none;max-width:50%}
   .slide{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:24px;padding:110px var(--pad) 30px}
   .shot{order:-1;justify-self:center;max-width:min(100%,calc(36svh*1.4545))}
   .slide-info{gap:12px}
@@ -416,8 +417,8 @@ html:not(.flat) .stack-copy{box-sizing:content-box;padding-bottom:24px;margin-bo
 .touch-layout .hero{
   padding-bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));
 }
-.touch-layout .hero-foot{flex-direction:column;align-items:stretch;gap:12px;padding-top:16px}
-.touch-layout .cue{align-self:flex-end;min-height:44px;gap:10px}
+.touch-layout .hero-foot{align-items:center;gap:12px;padding-top:16px}
+.touch-layout .cue{min-height:44px;gap:10px}
 .touch-layout .wordmark span{will-change:auto}
 .touch-layout .pill::before,
 .touch-layout .cue-ring::after{animation-play-state:paused}
