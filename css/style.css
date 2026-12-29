@@ -469,8 +469,28 @@ html:not(.flat) .stack-copy{box-sizing:content-box;padding-bottom:24px;margin-bo
 }
 @media (pointer:coarse) and (prefers-reduced-motion:no-preference){
   @view-transition{navigation:none}
-  .touch-layout .shot.in-view .shot-in,
   .touch-layout .hero.in-view .wordmark,
   .touch-layout .ribbons.in-view svg{animation:touch-enter .32s ease-out}
   @keyframes touch-enter{from{opacity:.8;transform:translateY(8px)}}
+}
+
+/* The spacer supplies the scroll distance while the stage stays in view. */
+.touch-reel .project-reel{height:calc(100lvh * var(--project-screens))}
+.touch-reel .stage{position:sticky;top:0;height:100lvh;overflow:hidden}
+.touch-reel.touch-layout .slide{
+  position:absolute;min-height:0;
+  padding-block:clamp(68px,11svh,100px) calc(20px + 100lvh - 100svh);
+  gap:clamp(12px,2svh,20px);
+}
+.touch-reel .slide + .slide{border-top:0}
+.touch-reel .slide-giant{top:70px}
+.touch-reel .slide.reel-hidden{visibility:hidden}
+.touch-reel .dots{display:flex}
+.touch-reel .slide-info{max-height:100%;overflow:auto;scrollbar-width:thin}
+@media(max-width:860px){
+  .touch-reel.touch-layout .slide{
+    padding-inline-end:max(var(--pad),34px);
+    grid-template-rows:auto minmax(0,auto);
+  }
+  .touch-reel .shot{max-width:min(100%,calc(32svh * 1.4545))}
 }

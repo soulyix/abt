@@ -100,6 +100,8 @@
 
   /* ---------- проекты ---------- */
   const stage = $('.stage'), sheet = $('.sheet');
+  const reelViewport = matchMedia('(min-height: 560px)');
+  let reel, reelTimeline, reelTravel = 0, reelTime = -1;
   const techList = p => Array.isArray(p.tech) ? p.tech.join(', ') : p.tech;
   let openProject = null;
   function fillSheet() {
@@ -164,11 +166,8 @@
       shot.href = p.url || '#';
       shot.tabIndex = -1;
       const image = make('img', '', inner);
-      if (touch) {
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        image.src = p.image;
-      } else projectImages.push({ image, src: p.image });
+      if (touch) image.decoding = 'async';
+      projectImages.push({ image, src: p.image });
       bind(image, p.title, 'alt');
       if (p.url) { shot.target = '_blank'; shot.rel = 'noopener'; }
       else shot.addEventListener('click', e => { e.preventDefault(); show(p); });
@@ -186,6 +185,12 @@
   });
 
   stage.hidden = !slides.length;
+  if (touch && !reduced && slides.length > 1) {
+    reel = make('div', 'project-reel');
+    stage.before(reel);
+    reel.append(stage);
+    reel.style.setProperty('--project-screens', 1 + (slides.length - 1) * 1.15);
+  }
   if (projectImages.length) {
     // Load every slide before the pinned sequence comes into view.
     const observer = new IntersectionObserver(([entry]) => {
@@ -201,7 +206,6 @@
         target.classList.toggle('in-view', isIntersecting);
       }
     }, { threshold: .25 });
-    slides.forEach(({ shot }) => observer.observe(shot));
     observer.observe(hero);
     observer.observe($('.about'));
     observer.observe($('.ribbons'));
@@ -220,25 +224,65 @@
   function pinProjects() {
     const dots = make('div', 'dots', stage);
     const n = slides.length;
-    const tl = gsap.timeline({ defaults: { ease: 'none' } });
+    const tl = gsap.timeline({ paused: touch, defaults: { ease: 'none' } });
     slides.forEach((s, i) => {
       s.el.style.zIndex = i + 1;
       tl.fromTo(s.giant, { xPercent: i ? 30 : 4 }, { xPercent: i === n - 1 ? 0 : -30, duration: i && i < n - 1 ? 2 : 1 }, Math.max(0, i - 1));
       if (i) {
         // следующая «комната» поднимается аркой, предыдущая отступает вглубь
         tl.fromTo(s.el, { clipPath: 'inset(100% 22% 0% 22% round 50vw 50vw 0 0)' }, { clipPath: 'inset(0% 0% 0% 0% round 0vw 0vw 0 0)', duration: .8, ease: 'power2.inOut' }, i - 1 + .1);
-        tl.fromTo(s.shot, { y: () => innerHeight * .35, rotate: 7 }, { y: 0, rotate: 0, duration: .8, ease: 'power3.out' }, i - 1 + .2);
+        tl.fromTo(s.shot, { y: () => (touch ? stage.clientHeight : innerHeight) * .35, rotate: 7 }, { y: 0, rotate: 0, duration: .8, ease: 'power3.out' }, i - 1 + .2);
         tl.fromTo(s.info, { y: 140 }, { y: 0, duration: .75, ease: 'power3.out' }, i - 1 + .25);
         tl.to(slides[i - 1].shot, { scale: .82, y: -60, duration: .8 }, i - 1 + .1);
       }
       const d = make('button', '', dots); d.type = 'button'; d.setAttribute('aria-label', `${i + 1}`);
-      d.addEventListener('click', () => scrollToY(projectsST.start + (projectsST.end - projectsST.start) * (i / (n - 1))));
+      d.addEventListener('click', () => {
+        const start = touch ? stageY : projectsST.start;
+        const distance = touch ? reelTravel : projectsST.end - start;
+        scrollToY(start + distance * i / (n - 1));
+      });
     });
+    if (touch) return tl;
     projectsST = ScrollTrigger.create({
       trigger: stage, start: 'top top', end: () => '+=' + innerHeight * (n - 1) * 1.15,
       pin: true, scrub: .6, animation: tl, invalidateOnRefresh: true, refreshPriority: 2
     });
     setSlide(0);
+  }
+
+  function configureReel() {
+    document.documentElement.classList.toggle('touch-reel', reelViewport.matches);
+    if (reelViewport.matches) reelTimeline = pinProjects();
+    else {
+      reelTimeline?.revert();
+      reelTimeline = null;
+      reelTime = -1;
+      $('.dots', stage)?.remove();
+      slides.forEach(({ el }) => {
+        el.style.removeProperty('z-index');
+        el.inert = false;
+        el.classList.remove('reel-hidden');
+      });
+    }
+    refreshLayout();
+  }
+
+  function updateReel(y) {
+    const progress = clamp((y - stageY) / reelTravel);
+    const time = progress * (slides.length - 1);
+    if (time === reelTime) return;
+    const from = Math.floor(time), to = Math.ceil(time);
+    if (from !== Math.floor(reelTime) || to !== Math.ceil(reelTime)) {
+      slides.forEach(({ el }, index) => { el.classList.toggle('reel-hidden', index !== from && index !== to); });
+    }
+    reelTimeline.progress(progress);
+    // Switch the controls and header ink once the rising mask reaches the top.
+    const index = Math.floor(time + .12);
+    if (index !== activeSlide || reelTime < 0) {
+      setSlide(index);
+      dirty = true;
+    }
+    reelTime = time;
   }
 
   /* ---------- стек ---------- */
@@ -335,7 +379,7 @@
     fillSheet();
   }
   window.bindLanguageSwitch({
-    anchors: '.hero, .about, .ribbons, .projects, .projects .pin-spacer, .flat .slide, .projects-more, .stack, .contact',
+    anchors: '.hero, .about, .ribbons, .projects, .projects .pin-spacer, .touch-reel .project-reel, .flat:not(.touch-reel) .slide, .projects-more, .stack, .contact',
     text: '.bar nav, .hero-foot, .statement, .ribbons, .projects-head, .slide-info, .slide-giant, .projects-more a, .stack-copy, .contact-in, footer',
     translate() {
       lang = lang === 'ru' ? 'en' : 'ru';
@@ -415,11 +459,12 @@
     const [about, projects, stack] = sections;
     if (touch) {
       sectionPositions = sections.filter(el => !el.hidden).map(el => [el.id, top(el)]).reverse();
-      slidePositions = slides.map(({ el, p }) => {
+      slidePositions = reelTimeline ? [] : slides.map(({ el, p }) => {
         const rect = el.getBoundingClientRect();
         return { p, start: rect.top + scrollY, end: rect.bottom + scrollY };
       });
-      stageY = top(stage.hidden ? projectsMore : stage);
+      stageY = top(stage.hidden ? projectsMore : reel || stage);
+      if (reelTimeline) reelTravel = Math.max(1, reel.offsetHeight - stage.offsetHeight);
       barHeight = bar.offsetHeight;
     }
     const ribY = top($('.ribbons')), projectsY = top(projects);
@@ -517,6 +562,7 @@
     }
     let project;
     if (slides.length && !flat && sr.top < 40 && sr.bottom > 60) project = slides[activeSlide].p;
+    else if (reelTimeline && sr.top < barHeight && y < stackY) project = slides[activeSlide].p;
     else if (touch) project = slidePositions.find(({ start, end }) => start < y + 40 && end > y + 40)?.p;
     else if (flat) {
       const s = slides.find(s => { const r = s.el.getBoundingClientRect(); return r.top < 40 && r.bottom > 40; });
@@ -574,6 +620,7 @@
   function touchFrame(now) {
     pendingFrame = 0;
     if (document.hidden || sheet.open) return;
+    if (reelTimeline) updateReel(scrollY);
     const delta = now - lastFrame;
     if (dirty || delta >= 32) {
       frame(now, Number.isFinite(delta) ? delta : 16);
@@ -627,6 +674,9 @@
   });
   if (touch) {
     fitMark();
-    refreshLayout();
+    if (reel) {
+      configureReel();
+      reelViewport.addEventListener('change', configureReel);
+    } else refreshLayout();
   } else measure();
 })();
