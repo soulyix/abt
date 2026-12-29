@@ -308,7 +308,7 @@
     const L = C.stack[i];
     if (!L) return;
     $$('button', tabs).forEach((b, k) => b.setAttribute('aria-selected', k === i));
-    $$('.plate', plates).forEach((p, k) => p.classList.toggle('on', k === i));
+    plateNodes.forEach((p, k) => p.classList.toggle('on', k === i));
     $('.layer-info').style.setProperty('--c', L.color);
     note.textContent = t(L.note);
     items.textContent = '';
@@ -332,18 +332,25 @@
     else if (stackTravel) scrollToY(stackY + stackTravel * progress);
     else { setLayer(i); refreshLayout(); }
   }
-  C.stack.forEach((L, i) => {
+  const plateNodes = C.stack.map((L, i) => {
     const b = bind(make('button', '', tabs), L.name); b.type = 'button'; b.setAttribute('role', 'tab'); b.style.setProperty('--c', L.color);
     b.addEventListener('click', () => pickLayer(i));
     const p = make('div', 'plate', plates); p.style.setProperty('--c', L.color); p.style.setProperty('--z', (C.stack.length - 1) / 2 - i);
     p.innerHTML = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">${PATTERNS[L.pattern] || PATTERNS.grid}</svg>`;
     p.addEventListener('click', () => pickLayer(i));
+    return p;
   });
   function updateStack(progress, fullGap) {
     const open = openStack(clamp(progress / .22));
-    plateGap = 12 + (fullGap - 12) * open;
-    plates.style.setProperty('--gap', plateGap + 'px');
-    plates.style.setProperty('--spin', (-62 + 34 * progress) + 'deg');
+    const gap = 12 + (fullGap - 12) * open;
+    if (gap !== plateGap || !plates.style.transform) {
+      plateGap = gap;
+      plateNodes.forEach(p => {
+        p.style.transform = `translateZ(calc(var(--z) * ${gap * spread}px + var(--lift, 0px)))`;
+      });
+    }
+    // Rotate the group without invalidating inherited styles on every SVG node.
+    plates.style.transform = `rotateX(58deg) rotateZ(${-62 + 34 * progress}deg)`;
     const i = Math.floor(clamp((progress - .2) / .8, 0, .999) * C.stack.length);
     if (i !== layer) setLayer(i);
   }
@@ -359,8 +366,8 @@
     stackSection.classList.toggle('scroll-stack', pinned);
     if (!pinned) {
       stackProgress = -1;
-      plates.style.removeProperty('--gap');
-      plates.style.removeProperty('--spin');
+      plateNodes.forEach(p => p.style.removeProperty('transform'));
+      plates.style.removeProperty('transform');
     }
     refreshLayout();
   }
@@ -499,8 +506,8 @@
         reelHeight = stage.offsetHeight;
         reelTravel = Math.max(1, reel.offsetHeight - reelHeight);
       }
-      barHeight = bar.offsetHeight;
     }
+    barHeight = bar.offsetHeight;
     const ribY = top($('.ribbons')), projectsY = top(projects);
     stackY = top(stack.hidden ? contact : stack);
     contactY = top(contact);
@@ -533,7 +540,7 @@
       anchors[i][0] = Math.max(anchors[i][0], anchors[i - 1][0] + 1);
     }
   }
-  const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+  const mix = (a, b, f) => a === b ? a : a.map((v, i) => v + (b[i] - v) * f);
   function measureStack() {
     const r = iso.getBoundingClientRect();
     const cy = r.top + r.height / 2 - stackPin.getBoundingClientRect().top;
@@ -544,7 +551,7 @@
     const copy = stackCopy.getBoundingClientRect();
     copyEdge = [2 * copy.right / height - aspect, copy.bottom - stackPin.getBoundingClientRect().top];
   }
-  function stateAt(y, rect) {
+  function stateAt(y, rect, viewportHeight) {
     let i = 0;
     while (i < anchors.length - 2 && y > anchors[i + 1][0]) i++;
     const [y0, A] = anchors[i], [y1, B, full] = anchors[i + 1];
@@ -572,7 +579,7 @@
     return {
       c0: mix(A.c0, B.c0, s), c1: mix(A.c1, B.c1, s), c2: mix(A.c2, B.c2, s),
       p1: mix(A.p1, B.p1, s), p2: mix(A.p2, B.p2, s),
-      scroll: y / innerHeight, alpha: A.alpha + (B.alpha - A.alpha) * s,
+      scroll: y / viewportHeight, alpha: A.alpha + (B.alpha - A.alpha) * s,
       from: A.shape, to: B.shape, mix: same ? 0 : s, ta, tb,
       morph: same ? 0 : full ? f : clamp((f - .28) / .44),
       cut: [top, bottom],
@@ -586,19 +593,22 @@
 
   /* ---------- шапка, часы, цвет интерфейса ---------- */
   const bar = $('.bar'), time = $('.clock time'), fill = $('.clock b'), navLinks = $$('.bar nav a[href^="#"]');
-  let lastUI = '', lastSection;
-  function updateUI(y, state, sr) {
+  let lastUI = '', lastSection, lastMinute;
+  function updateUI(y, state, sr, viewportHeight) {
     let current = null;
     if (touch) {
-      current = sectionPositions.find(([, top]) => top < y + innerHeight * .5)?.[0];
+      current = sectionPositions.find(([, top]) => top < y + viewportHeight * .5)?.[0];
     } else {
       for (const section of sections) {
-        if (!section.hidden && section.getBoundingClientRect().top < innerHeight * .5) current = section.id;
+        if (!section.hidden && section.getBoundingClientRect().top < viewportHeight * .5) current = section.id;
       }
     }
-    if (!touch || !mobile.matches) {
+    if (!mobile.matches) {
       const p = clamp(y / max), minutes = Math.round(23 * 60 + 40 + p * 390) % 1440;
-      time.textContent = String(minutes / 60 | 0).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+      if (minutes !== lastMinute) {
+        lastMinute = minutes;
+        time.firstChild.data = String(minutes / 60 | 0).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+      }
       fill.style.transform = `scaleY(${p})`;
     }
     let project;
@@ -610,7 +620,7 @@
       project = s?.p;
     }
     // Let the actual slide gradient and its animated clip show through the header.
-    const overProjects = sr.top < (touch ? barHeight : bar.offsetHeight) && y < stackY;
+    const overProjects = sr.top < barHeight && y < stackY;
     bar.classList.toggle('over-projects', overProjects);
     const reelBehindBar = reelTimeline && y >= stageY && y + barHeight <= stageY + reelTravel + reelHeight;
     bar.classList.toggle('reel-backdrop', Boolean(reelBehindBar));
@@ -636,9 +646,9 @@
 
   let shownY = -1, clock = 0, dirty = true, state;
   const idleMouse = { x: 0, y: -5 };
-  function frame(_, delta) {
+  function frame(delta, y, viewportHeight) {
     if (document.hidden || sheet.open) return;
-    const y = scrollY, moved = y !== shownY;
+    const moved = y !== shownY;
     // A language refresh can seek the timeline without firing its update callback.
     if (projectsST) {
       const index = Math.round(projectsST.animation.time());
@@ -648,11 +658,10 @@
     if (!reduced) clock += Math.min(delta, 50) / 1000;
     mouse.x += (mouse.tx - mouse.x) * .06; mouse.y += (mouse.ty - mouse.y) * .06;
     if (moved || dirty) {
-      if (stackTravel) updateTouchStack(y);
       const rect = touch ? { top: stageY - y } : (stage.hidden ? projectsMore : stage).getBoundingClientRect();
-      state = stateAt(y, rect);
-      state.covered = rect.top <= 0 && stackY - y >= innerHeight;
-      updateUI(y, state, rect);
+      state = stateAt(y, rect, viewportHeight);
+      state.covered = rect.top <= 0 && stackY - y >= viewportHeight;
+      updateUI(y, state, rect, viewportHeight);
       shownY = y; dirty = false;
     }
     if (!state.covered) sky?.draw(state, clock, reduced || !fine || mobile.matches ? idleMouse : mouse, delta);
@@ -664,14 +673,19 @@
   function touchFrame(now) {
     pendingFrame = 0;
     if (document.hidden || sheet.open) return;
-    if (reelTimeline) updateReel(scrollY);
+    // Read viewport geometry before any timeline or plate writes.
+    const y = scrollY, viewportHeight = innerHeight;
+    if (reelTimeline) updateReel(y);
+    // Spin on every scroll sample. Only the opening changes ring spacing.
+    const previousGap = plateGap;
+    if (stackTravel) updateTouchStack(y);
     const delta = now - lastFrame;
-    if (dirty || delta >= 32) {
-      frame(now, Number.isFinite(delta) ? delta : 16);
+    if (dirty || previousGap !== plateGap || delta >= 32) {
+      frame(Number.isFinite(delta) ? delta : 16, y, viewportHeight);
       lastFrame = now;
     }
     // Covered canvases sleep until a scroll or layout change exposes them again.
-    if (dirty || scrollY !== shownY || (sky && !reduced && !state?.covered)) requestFrame();
+    if (dirty || y !== shownY || (sky && !reduced && !state?.covered)) requestFrame();
   }
   function refreshLayout() {
     measure();
@@ -689,7 +703,7 @@
         requestFrame();
       }).observe(stackCopy);
     }
-  } else gsap.ticker.add(frame);
+  } else gsap.ticker.add((_, delta) => frame(delta, scrollY, innerHeight));
 
   // Keep the WebGL viewport in sync while the debounced layout refresh is pending.
   if (dustCanvas && sky && !touch) new ResizeObserver(() => {

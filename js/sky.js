@@ -4,8 +4,8 @@ window.createSky = function (layers = 4, winterOnly = false) {
   const lightWinter = touch && winterOnly;
   const rings = Math.max(1, layers);
   const skyC = document.getElementById('sky'), dustC = document.getElementById('dust');
-  const g1 = skyC.getContext('webgl', { antialias: false, alpha: false });
-  const g2 = dustC.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true });
+  const g1 = skyC.getContext('webgl', { antialias: false, alpha: false, depth: false });
+  const g2 = dustC.getContext('webgl', { antialias: false, depth: false, alpha: true, premultipliedAlpha: true });
   if (!g1 || !g2) { document.documentElement.classList.add('no-gl'); skyC.remove(); dustC.remove(); return null; }
 
   function program(gl, vs, fs) {
@@ -15,67 +15,175 @@ window.createSky = function (layers = 4, winterOnly = false) {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     });
+    if (gl === g1) gl.bindAttribLocation(p, 0, 'pos');
     gl.linkProgram(p); gl.useProgram(p);
     const cache = {};
     return { p, u: n => cache[n] ?? (cache[n] = gl.getUniformLocation(p, n)) };
   }
 
-  const sky = program(g1,
-    'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}',
-    `#ifdef GL_FRAGMENT_PRECISION_HIGH
+  const precision = `#ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
     #else
     precision mediump float;
     #endif
-    uniform vec2 res,mouse;uniform float time,scroll;uniform vec3 c0,c1,c2;
-    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  `;
+  const hash = `float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`;
+  const noise = `${hash}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-      return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<${touch ? 3 : 4};i++){v+=a*n(p);p=p*2.03+7.1;a*=.5;}return v;}
+      return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}`;
+  const terrain = `${noise}
+    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<${touch ? 3 : 4};i++){v+=a*n(p);p=p*2.03+7.1;a*=.5;}return v;}`;
+
+  // Cache the slow cloud field independently of the palette and scroll position.
+  const clouds = program(g1,
+    'attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}',
+    `${precision}${terrain}
+    uniform vec2 res;uniform float time;
     void main(){
-      vec2 uv=gl_FragCoord.xy/res,p=(gl_FragCoord.xy-.5*res)/res.y;
+      vec2 p=(gl_FragCoord.xy-.5*res)/res.y;
       float t=time*.02;
       float f=fbm(p*1.4+vec2(fbm(p*2.+t),fbm(p*2.-t))*1.6);
-      vec3 col=mix(c0,c1,smoothstep(-.35,.75,-p.y+(f-.5)*.9));
-      col+=c2*smoothstep(.45,.9,fbm(vec2(p.x*1.2+t*2.,p.y*5.+f)))*.22; /* высокие облака */
-      col+=c2*exp(-length((p-vec2(.35,-.12))*vec2(.8,2.2))*2.6)*.35;
-      /* три хребта с туманом между ними */
+      float base=smoothstep(-.35,.75,-p.y+(f-.5)*.9);
+      float light=smoothstep(.45,.9,fbm(vec2(p.x*1.2+t*2.,p.y*5.+f)))*.22;
+      light+=exp(-length((p-vec2(.35,-.12))*vec2(.8,2.2))*2.6)*.35;
+      gl_FragColor=vec4(base,light,0.,1.);
+    }`);
+  const field = g1.createTexture(), cloudTarget = g1.createFramebuffer();
+  g1.bindTexture(g1.TEXTURE_2D, field);
+  g1.texParameteri(g1.TEXTURE_2D, g1.TEXTURE_MIN_FILTER, g1.LINEAR);
+  g1.texParameteri(g1.TEXTURE_2D, g1.TEXTURE_WRAP_S, g1.CLAMP_TO_EDGE);
+  g1.texParameteri(g1.TEXTURE_2D, g1.TEXTURE_WRAP_T, g1.CLAMP_TO_EDGE);
+  g1.bindFramebuffer(g1.FRAMEBUFFER, cloudTarget);
+  g1.framebufferTexture2D(g1.FRAMEBUFFER, g1.COLOR_ATTACHMENT0, g1.TEXTURE_2D, field, 0);
+  g1.bindFramebuffer(g1.FRAMEBUFFER, null);
+
+  // Ridge height depends on x only. Interpolate it down each vertical strip.
+  const sky = program(g1,
+    `${terrain}
+    attribute vec2 pos;uniform float aspect,scroll;uniform mediump vec2 mouse;
+    varying mediump vec3 ridge;
+    void main(){
+      gl_Position=vec4(pos,0.,1.);
+      for(int i=0;i<3;i++){
+        float k=float(i);
+        float x=(pos.x*.5*aspect+mouse.x*.012*(k+1.))*(1.3+k*.5)+k*17.;
+        ridge[i]=-.08-k*.13+(fbm(vec2(x*1.4,k))-.5)*(.55-k*.08)+(n(vec2(x*11.,k))-.5)*.025+min(scroll,9.)*.006*(k+1.);
+      }
+    }`,
+    `${precision}${noise}
+    uniform vec2 res;uniform mediump vec2 mouse;uniform vec3 c0,c1,c2;
+    uniform sampler2D field;
+    varying mediump vec3 ridge;
+    void main(){
+      vec2 uv=gl_FragCoord.xy/res,p=(gl_FragCoord.xy-.5*res)/res.y;
+      vec2 cloud=texture2D(field,uv).rg;
+      vec3 col=mix(c0,c1,cloud.x)+c2*cloud.y;
       for(int i=0;i<3;i++){
         float k=float(i);vec2 m=p+mouse*.012*(k+1.);
-        if(m.y>.22-k*.13+min(scroll,9.)*.006*(k+1.))continue;
-        float x=m.x*(1.3+k*.5)+k*17.;
-        float y=-.08-k*.13+(fbm(vec2(x*1.4,k))-.5)*(.55-k*.08)+(n(vec2(x*11.,k))-.5)*.025+min(scroll,9.)*.006*(k+1.);
-        if(m.y>y+.004)continue;
+        float depth=ridge[i]-m.y;
+        if(depth<-.004)continue;
         vec3 rock=mix(c1,c0,.35+k*.3);
-        rock+=c2*(1.-smoothstep(0.,.05,y-m.y))*(.28-k*.07)*n(m*40.); /* иней на гребне */
-        rock=mix(rock,c1*1.25,smoothstep(.0,.38,y-m.y)*.5);
-        col=mix(col,rock,smoothstep(-.004,.004,y-m.y));
-      }
-      // Snow layers at different depths.
-      for(int i=0;i<${touch ? 3 : 5};i++){
-        float k=float(i)${touch ? "*2." : ""},sc=26.-k*4.6;
-        vec2 q=p*sc+vec2(time*(.12+k*.05)+sin(time*.3+p.y*3.+k)*.4,time*(.5+k*.12)-scroll*(.5+k*.55))+mouse*k*.12;
-        vec2 g=floor(q),o=vec2(h(g+k),h(g+k+9.))*.6+.2;
-        float r=.025+k*.017;
-        col+=vec3(.78,.88,.95)*(1.-smoothstep(r*(.1+k*.02),r,length(fract(q)-o)))*step(.62,h(g+k*5.))*(.75-k*.11);
+        if(depth<.05)rock+=c2*(1.-smoothstep(0.,.05,depth))*(.28-k*.07)*n(m*40.);
+        rock=mix(rock,c1*1.25,smoothstep(.0,.38,depth)*.5);
+        col=mix(col,rock,smoothstep(-.004,.004,depth));
       }
       col*=1.-.35*dot(uv-.5,uv-.5);
       col+=(h(gl_FragCoord.xy)-.5)/90.;
       gl_FragColor=vec4(col,1.);
     }`);
-  g1.bindBuffer(g1.ARRAY_BUFFER, g1.createBuffer());
-  g1.bufferData(g1.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g1.STATIC_DRAW);
-  g1.enableVertexAttribArray(0); g1.vertexAttribPointer(0, 2, g1.FLOAT, false, 0, 0);
+
+  // Invert the original moving noise grid: one point per cell, all depths in one draw.
+  const flakes = program(g1,
+    `${hash}
+    attribute vec3 pos;
+    uniform vec2 res,mouse;uniform float time,scroll;
+    varying mediump vec2 fade;
+    void main(){
+      float k=pos.z,sc=26.-k*4.6;
+      vec2 shift=vec2(time*(.12+k*.05),time*(.5+k*.12)-scroll*(.5+k*.55))+mouse*k*.12;
+      vec2 g=pos.xy+floor(shift);
+      vec2 o=vec2(h(g+k),h(g+k+9.))*.6+.2;
+      vec2 p=(g+o-shift)/sc;
+      p.x-=sin(time*.3+p.y*3.+k)*.4/sc;
+      vec2 uv=p*res.y/res;
+      gl_Position=vec4(uv*2.,0.,1.);
+      if(h(g+k*5.)<.62)gl_Position.x=2.;
+      gl_PointSize=2.*(.025+k*.017)*res.y/sc;
+      fade=vec2(.1+k*.02,(.75-k*.11)*(1.-.35*dot(uv,uv)));
+    }`,
+    `precision mediump float;varying mediump vec2 fade;
+    void main(){
+      float a=1.-smoothstep(fade.x,1.,length(gl_PointCoord-.5)*2.);
+      gl_FragColor=vec4(vec3(.78,.88,.95)*a*fade.y,0.);
+    }`);
+  const triangle = g1.createBuffer(), strips = g1.createBuffer(), cells = g1.createBuffer();
+  g1.bindBuffer(g1.ARRAY_BUFFER, triangle);
+  g1.bufferData(g1.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), g1.STATIC_DRAW);
+  g1.enableVertexAttribArray(0);
+  g1.blendFunc(g1.ONE, g1.ONE);
+  let cloudW, cloudH, lastCloud, stripCount, cellCount;
+  function resizeSky(width, height, scale) {
+    cloudW = Math.max(1, Math.round(W * scale)); cloudH = Math.max(1, Math.round(H * scale));
+    lastCloud = -1;
+    g1.texImage2D(g1.TEXTURE_2D, 0, g1.RGBA, cloudW, cloudH, 0, g1.RGBA, g1.UNSIGNED_BYTE, null);
+    const columns = Math.ceil(width / 2);
+    const vertices = new Float32Array((columns + 1) * 4);
+    for (let i = 0; i <= columns; i++) {
+      const x = 2 * i / columns - 1;
+      vertices[4 * i] = vertices[4 * i + 2] = x;
+      vertices[4 * i + 1] = -1; vertices[4 * i + 3] = 1;
+    }
+    stripCount = vertices.length / 2;
+    g1.bindBuffer(g1.ARRAY_BUFFER, strips);
+    g1.bufferData(g1.ARRAY_BUFFER, vertices, g1.STATIC_DRAW);
+    const grid = [];
+    for (let k = 0; k < 5; k += touch ? 2 : 1) {
+      const rows = (26 - k * 4.6) / 2, cols = rows * width / height;
+      for (let y = -Math.ceil(rows); y <= rows + 1; y++)
+        for (let x = -Math.ceil(cols + .4); x <= cols + 1.4; x++) grid.push(x, y, k);
+    }
+    cellCount = grid.length / 3;
+    g1.bindBuffer(g1.ARRAY_BUFFER, cells);
+    g1.bufferData(g1.ARRAY_BUFFER, new Float32Array(grid), g1.STATIC_DRAW);
+  }
 
   function drawSky(d, time, mouse) {
-    g1.uniform2f(sky.u('res'), skyC.width, skyC.height);
+    const w = skyC.width, h = skyC.height;
+    if (time === 0 || time - lastCloud >= .095) {
+      lastCloud = time;
+      g1.bindFramebuffer(g1.FRAMEBUFFER, cloudTarget);
+      g1.viewport(0, 0, cloudW, cloudH);
+      g1.useProgram(clouds.p);
+      g1.bindBuffer(g1.ARRAY_BUFFER, triangle);
+      g1.vertexAttribPointer(0, 2, g1.FLOAT, false, 0, 0);
+      g1.uniform2f(clouds.u('res'), cloudW, cloudH);
+      g1.uniform1f(clouds.u('time'), time);
+      g1.drawArrays(g1.TRIANGLES, 0, 3);
+      g1.bindFramebuffer(g1.FRAMEBUFFER, null);
+    }
+    g1.viewport(0, 0, w, h);
+    g1.useProgram(sky.p);
+    g1.bindBuffer(g1.ARRAY_BUFFER, strips);
+    g1.vertexAttribPointer(0, 2, g1.FLOAT, false, 0, 0);
+    g1.uniform1f(sky.u('aspect'), w / h);
+    g1.uniform2f(sky.u('res'), w, h);
     g1.uniform2f(sky.u('mouse'), mouse.x, mouse.y);
-    g1.uniform1f(sky.u('time'), time);
     g1.uniform1f(sky.u('scroll'), d.scroll);
     g1.uniform3fv(sky.u('c0'), d.c0);
     g1.uniform3fv(sky.u('c1'), d.c1);
     g1.uniform3fv(sky.u('c2'), d.c2);
-    g1.drawArrays(g1.TRIANGLES, 0, 3);
+    g1.drawArrays(g1.TRIANGLE_STRIP, 0, stripCount);
+
+    g1.useProgram(flakes.p);
+    g1.bindBuffer(g1.ARRAY_BUFFER, cells);
+    g1.vertexAttribPointer(0, 3, g1.FLOAT, false, 0, 0);
+    g1.uniform2f(flakes.u('res'), w, h);
+    g1.uniform2f(flakes.u('mouse'), mouse.x, mouse.y);
+    g1.uniform1f(flakes.u('time'), time);
+    g1.uniform1f(flakes.u('scroll'), d.scroll);
+    g1.enable(g1.BLEND);
+    g1.drawArrays(g1.POINTS, 0, cellCount);
+    g1.disable(g1.BLEND);
   }
 
   const dust = program(g2,
@@ -114,16 +222,18 @@ window.createSky = function (layers = 4, winterOnly = false) {
     }
     void main(){
       if(ta.w==3.){projectParticle();return;}
-      /* волна превращения идёт снизу вверх: частицы движутся потоком, а не врассыпную */
-      float delay=.25*mix(s.x,clamp((a.y+1.)*.45,0.,1.),.85);
-      float t=smoothstep(0.,1.,clamp(mx*1.25-delay,0.,1.));t=mix(t,t*t*(3.-2.*t),.6);
-      vec3 A=place(a.xyz,ta,ra),B=place(b.xyz,tb,rb);
-      vec3 p=mix(A,B,t);
-      float k=sin(t*3.14159),w=mix(a.w,b.w,t);
-      /* общий поворот-«скрутка» вместо случайного разброса */
-      float tw=k*.35*(p.y-mix(ta.y,tb.y,t));vec2 c=vec2(mix(ta.x,tb.x,t),0.);
-      p.xz=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*(p.xz-c)+c;
-      p.xy+=vec2(sin(p.y*5.+time*.3),cos(p.x*5.+time*.25))*k*.035;
+      vec3 p=place(a.xyz,ta,ra);
+      float t=0.,k=0.,w=a.w;
+      // At rest the second shape and the whole morph deformation have zero weight.
+      if(mx>0.){
+        float delay=.25*mix(s.x,clamp((a.y+1.)*.45,0.,1.),.85);
+        t=smoothstep(0.,1.,clamp(mx*1.25-delay,0.,1.));t=mix(t,t*t*(3.-2.*t),.6);
+        p=mix(p,place(b.xyz,tb,rb),t);
+        k=sin(t*3.14159);w=mix(a.w,b.w,t);
+        float tw=k*.35*(p.y-mix(ta.y,tb.y,t));vec2 c=vec2(mix(ta.x,tb.x,t),0.);
+        p.xz=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*(p.xz-c)+c;
+        p.xy+=vec2(sin(p.y*5.+time*.3),cos(p.x*5.+time*.25))*k*.035;
+      }
       p+=vec3(sin(time*.6+s.z*40.),cos(time*.5+s.w*40.),sin(time*.4+s.y*40.))*.005;
       float persp=3./(3.-p.z);vec2 q=p.xy*persp;
       /* сцена проектов непрозрачна: поток уходит впереди её края и гаснет, не доходя до линии */
@@ -286,7 +396,7 @@ window.createSky = function (layers = 4, winterOnly = false) {
     let position, previousScroll, origin, layoutDirty = true;
     const invalidate = () => { layoutDirty = true; };
     let nearby = true;
-    if (touch) new IntersectionObserver(([entry]) => {
+    new IntersectionObserver(([entry]) => {
       nearby = entry.isIntersecting;
       invalidate();
     }, { rootMargin: '100px 0px' }).observe(anchor);
@@ -337,24 +447,27 @@ window.createSky = function (layers = 4, winterOnly = false) {
     const width = skyC.clientWidth, height = skyC.clientHeight;
     if (!width || !height) return;
     // Bound both the pixel density and the surface area on high-DPR touch screens.
-    const ratio = Math.min(devicePixelRatio || 1, touch ? .95 : 1.5,
-      touch ? Math.sqrt(480000 / (width * height)) : Infinity);
+    const ratio = Math.min(devicePixelRatio || 1, touch ? 1.25 : 1.5,
+      touch ? Math.sqrt(720000 / (width * height)) : Infinity);
     if (W === width && H === height && dpr === ratio) return;
     W = width; H = height; dpr = ratio; lastSky = -1;
-    const s = touch ? Math.min(.38, ratio * .5) : small ? .6 : .55;
-    skyC.width = Math.round(W * s); skyC.height = Math.round(H * s);
+    const s = touch ? Math.min(.875, ratio) : small ? .6 : .55;
+    skyC.width = Math.max(1, Math.round(W * s)); skyC.height = Math.max(1, Math.round(H * s));
     dustC.width = Math.round(W * dpr); dustC.height = Math.round(H * dpr);
-    g1.viewport(0, 0, skyC.width, skyC.height); g2.viewport(0, 0, dustC.width, dustC.height);
+    resizeSky(skyC.width, skyC.height, touch ? Math.min(.38, s) : s);
+    g2.viewport(0, 0, dustC.width, dustC.height);
+    g2.uniform1f(dust.u('aspect'), W / H);
+    g2.uniform1f(dust.u('dpr'), dpr * (small ? 1.25 : 1));
   }
   resize();
 
-  function rot(k, t) {
-    switch (k) {
-      case 'crystal': return [Math.sin(t * .22) * .65, .14];
-      case 'vortex': return [Math.sin(t * .17) * .7, Math.sin(t * .12) * .35];
-      case 'drifts': return [Math.sin(t * .1) * .2, .55];
-      case 'core': return [t * .1, .56];
-      default: return [0, 0];
+  function setRotation(location, shape, t) {
+    switch (shape) {
+      case 'crystal': return g2.uniform2f(location, Math.sin(t * .22) * .65, .14);
+      case 'vortex': return g2.uniform2f(location, Math.sin(t * .17) * .7, Math.sin(t * .12) * .35);
+      case 'drifts': return g2.uniform2f(location, Math.sin(t * .1) * .2, .55);
+      case 'core': return g2.uniform2f(location, t * .1, .56);
+      default: return g2.uniform2f(location, 0, 0);
     }
   }
   const kind = { core: 1, snow: 2 };
@@ -386,9 +499,10 @@ window.createSky = function (layers = 4, winterOnly = false) {
     g2.uniform3fv(dust.u('contact'), d.contact);
     g2.uniform2fv(dust.u('cut'), d.cut); g2.uniform1f(dust.u('lift'), d.lift);
     g2.uniform1f(dust.u('mx'), d.morph); g2.uniform1f(dust.u('time'), time);
-    g2.uniform1f(dust.u('aspect'), aspect); g2.uniform1f(dust.u('dpr'), dpr * (small ? 1.25 : 1));
-    g2.uniform4f(dust.u('ta'), ...d.ta, kind[from] || 0); g2.uniform4f(dust.u('tb'), ...d.tb, kind[to] || 0);
-    g2.uniform2fv(dust.u('ra'), rot(d.from, time)); g2.uniform2fv(dust.u('rb'), rot(d.to, time));
+    g2.uniform4f(dust.u('ta'), d.ta[0], d.ta[1], d.ta[2], kind[from] || 0);
+    g2.uniform4f(dust.u('tb'), d.tb[0], d.tb[1], d.tb[2], kind[to] || 0);
+    setRotation(dust.u('ra'), from, time);
+    if (d.morph > 0) setRotation(dust.u('rb'), to, time);
     g2.uniform2f(dust.u('mouse'), mouse.x * aspect, mouse.y);
     g2.uniform3fv(dust.u('c1'), d.p1); g2.uniform3fv(dust.u('c2'), d.p2);
     g2.uniform1f(dust.u('alpha'), d.alpha * .9);
