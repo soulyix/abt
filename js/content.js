@@ -8,7 +8,7 @@ window.CONTENT = {
   defaultLang: "ru",
 
   ui: {
-    title:   { ru: "soulyix — портфолио разработчика", en: "soulyix — Developer portfolio" },
+    title:   { ru: "soulyix", en: "soulyix" },
     about:   { ru: "Обо мне", en: "About" },
     projects: { ru: "Проекты", en: "Projects" },
     stack:   { ru: "Стек", en: "Stack" },
