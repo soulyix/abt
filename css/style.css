@@ -410,3 +410,65 @@ html:not(.flat) .stack-copy{box-sizing:content-box;padding-bottom:24px;margin-bo
 @media(max-width:360px){
   .bar:has(.menu-toggle) .brand{font-size:16px}
 }
+
+/* Touch scenes stay in the document flow so a fling can cross a whole section. */
+.touch-layout .hero{
+  padding-bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));
+}
+.touch-layout .hero-foot{flex-direction:column;align-items:stretch;gap:12px;padding-top:16px}
+.touch-layout .cue{align-self:flex-end;margin-right:env(safe-area-inset-right);min-height:44px;gap:10px}
+.touch-layout .wordmark span{will-change:auto}
+.touch-layout .pill::before,
+.touch-layout .cue-ring::after{animation-play-state:paused}
+.touch-layout .hero.in-view .cue-ring::after,
+.touch-layout .about.in-view .pill::before{animation-play-state:running}
+.touch-layout .about{padding-top:clamp(40px,10svh,88px)}
+.touch-layout .projects-head{
+  --particle-x:87%;--particle-y:calc(clamp(28px,6svh,60px) + clamp(21px,6.2vw,50px));
+  --particle-size:clamp(40px,12vw,140px);
+  padding-block:clamp(28px,6svh,60px) clamp(30px,6svh,64px);
+}
+.touch-layout.flat .slide{
+  min-height:0;align-content:center;gap:clamp(16px,4vw,32px);
+  padding-block:clamp(32px,6svh,70px);
+}
+.touch-layout .slide + .slide{border-top:1px solid color-mix(in srgb,var(--fg) 24%,transparent)}
+.touch-layout .slide-info{padding:0;gap:12px}
+.touch-layout .slide-giant{top:10px}
+.touch-layout .shot{max-width:min(100%,560px)}
+.touch-layout .shot-in{
+  box-shadow:0 14px 34px -16px #0009;
+  transform:none;
+}
+.touch-layout .projects-more{padding-block:24px 38px}
+.touch-layout .stack-pin{min-height:0;padding-block:clamp(76px,10svh,110px) 28px}
+.touch-layout .stack h2{margin-bottom:16px}
+.touch-layout .stack:not(.in-view) .layer-items li{animation:none}
+.touch-layout .iso{min-height:220px}
+.touch-layout .contact{padding-top:clamp(76px,10svh,108px)}
+.touch-layout .bar.over-projects{
+  background:linear-gradient(var(--bar-surface) 70%,transparent);
+  transition:none;
+}
+.touch-layout .bar.over-projects::before{display:none}
+.touch-layout .bar nav,.touch-layout .sheet::backdrop{backdrop-filter:none}
+.touch-layout .bar:has(.menu-toggle) nav{background:#0a1926}
+@media(min-width:861px){
+  .touch-layout .bar:has(.menu-toggle) nav{background:none}
+}
+@media(max-width:520px){
+  .touch-layout .ribbons svg{height:185px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:560px){
+  .touch-layout .hero{padding-top:62px}
+  .touch-layout .hero-foot{gap:6px}
+  .touch-layout .slide{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none}
+  .touch-layout .slide-giant{top:auto}
+}
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:none}
+  .touch-layout .shot.in-view .shot-in,
+  .touch-layout .hero.in-view .wordmark,
+  .touch-layout .ribbons.in-view svg{animation:touch-enter .32s ease-out}
+  @keyframes touch-enter{from{opacity:.8;transform:translateY(8px)}}
+}

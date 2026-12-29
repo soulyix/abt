@@ -73,3 +73,8 @@ h1,.filters button,.actions a{overflow-wrap:anywhere;max-width:100%}
   .home,.filters button{min-height:44px}
   .preview a:hover img{transform:none}
 }
+@media (pointer:coarse) and (max-width:820px){
+  .collection article{gap:20px;padding-block:30px}
+  .collection article:first-child{padding-top:24px}
+  .preview{box-shadow:0 14px 34px -16px #0009}
+}

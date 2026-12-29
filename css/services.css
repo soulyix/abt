@@ -99,3 +99,8 @@ footer a::after{content:" ↗"}
   .home{font-size:13px;gap:3px}
   .lang span{padding-inline:4px}
 }
+@media (pointer:coarse) and (max-width:800px){
+  .split{margin-top:clamp(46px,8svh,64px)}
+  .currency-switch button{min-height:44px}
+  footer{margin-top:56px}
+}

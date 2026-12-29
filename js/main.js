@@ -5,12 +5,15 @@
   const make = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let flat = reduced || innerHeight < 560;
   const fine = matchMedia('(pointer: fine)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
+  const flat = touch || reduced || innerHeight < 560;
   document.documentElement.classList.toggle('flat', flat);
-  gsap.registerPlugin(ScrollTrigger);
-  ScrollTrigger.config({ ignoreMobileResize: true });
+  document.documentElement.classList.toggle('touch-layout', touch);
+  if (!touch) {
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+  }
 
   let lang = C.defaultLang;
   try { lang = localStorage.getItem('lang') || lang; } catch (e) {}
@@ -38,24 +41,26 @@
 
   /* плавная прокрутка */
   let lenis = null;
-  if (!reduced && window.Lenis) {
+  if (!touch && !reduced && window.Lenis) {
     lenis = new Lenis({ lerp: .09, wheelMultiplier: .95, allowNestedScroll: true });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(time => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
   }
-  const scrollToY = y => lenis ? lenis.scrollTo(y, { duration: touch ? .75 : 1.4 }) : scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+  const scrollToY = y => lenis ? lenis.scrollTo(y, { duration: 1.4 }) : scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     const target = $(a.getAttribute('href'));
     if (!target) return;
     e.preventDefault();
-    scrollToY(target.getBoundingClientRect().top + scrollY);
+    const offset = touch && (target.id === 'about' || target.id === 'projects') ? barHeight : 0;
+    scrollToY(target.getBoundingClientRect().top + scrollY - offset);
     target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true });
   }));
 
   /* Wordmark */
   $('.brand').firstChild.textContent = C.name;
   $('footer span').lastChild.textContent = ' ' + C.name;
+  const hero = $('.hero');
   const mark = $('.wordmark');
   const letters = [...C.name].map(ch => { const s = make('span', '', mark); s.textContent = ch; s.setAttribute('aria-hidden', 'true'); return s; });
   mark.setAttribute('aria-label', C.name);
@@ -87,7 +92,7 @@
       else s.textContent = word;
       statement.append(' ');
     });
-    if (!reduced) wordTween = gsap.fromTo($$('.w', statement), { opacity: .13 }, {
+    if (!touch && !reduced) wordTween = gsap.fromTo($$('.w', statement), { opacity: .13 }, {
       opacity: 1, stagger: .1, ease: 'none',
       scrollTrigger: { trigger: statement, start: 'top 82%', end: 'bottom 48%', scrub: .4 }
     });
@@ -110,7 +115,10 @@
   }
   $('.sheet-close').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
-  sheet.addEventListener('close', () => lenis?.start());
+  sheet.addEventListener('close', () => {
+    lenis?.start();
+    if (touch) requestFrame();
+  });
   sheet.setAttribute('data-lenis-prevent', '');
 
   const featured = C.projects.filter(p => p.featured);
@@ -156,7 +164,11 @@
       shot.href = p.url || '#';
       shot.tabIndex = -1;
       const image = make('img', '', inner);
-      projectImages.push({ image, src: p.image });
+      if (touch) {
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.src = p.image;
+      } else projectImages.push({ image, src: p.image });
       bind(image, p.title, 'alt');
       if (p.url) { shot.target = '_blank'; shot.rel = 'noopener'; }
       else shot.addEventListener('click', e => { e.preventDefault(); show(p); });
@@ -183,6 +195,19 @@
     }, { rootMargin: '800px 0px' });
     observer.observe(stage);
   }
+  if (touch && !reduced) {
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        target.classList.toggle('in-view', isIntersecting);
+      }
+    }, { threshold: .25 });
+    slides.forEach(({ shot }) => observer.observe(shot));
+    observer.observe(hero);
+    observer.observe($('.about'));
+    observer.observe($('.ribbons'));
+    observer.observe($('.stack'));
+  }
+
   let projectsST = null, activeSlide = 0;
   function setSlide(i) {
     activeSlide = i;
@@ -211,14 +236,9 @@
     });
     projectsST = ScrollTrigger.create({
       trigger: stage, start: 'top top', end: () => '+=' + innerHeight * (n - 1) * 1.15,
-      pin: true, scrub: touch ? .2 : .6, animation: tl, invalidateOnRefresh: true, refreshPriority: 2
+      pin: true, scrub: .6, animation: tl, invalidateOnRefresh: true, refreshPriority: 2
     });
     setSlide(0);
-    return () => {
-      dots.remove();
-      slides.forEach(s => { s.el.inert = false; });
-      projectsST = null;
-    };
   }
 
   /* ---------- стек ---------- */
@@ -251,7 +271,7 @@
   let stackST = null, plateGap = 12;
   function pickLayer(i) {
     if (stackST) scrollToY(stackST.start + (stackST.end - stackST.start) * (.2 + (i + .5) / C.stack.length * .8));
-    else { setLayer(i); measure(); dirty = true; }
+    else { setLayer(i); refreshLayout(); }
   }
   C.stack.forEach((L, i) => {
     const b = bind(make('button', '', tabs), L.name); b.type = 'button'; b.setAttribute('role', 'tab'); b.style.setProperty('--c', L.color);
@@ -274,29 +294,12 @@
       }
     });
     plates.style.setProperty('--gap', plateGap + 'px');
-    return () => {
-      stackST = null;
-      plates.style.removeProperty('--gap');
-      plates.style.removeProperty('--spin');
-    };
   }
 
-  function setupScenes() {
-    const clearProjects = slides.length > 1 ? pinProjects() : null;
-    const clearStack = C.stack.length ? pinStack() : null;
-    return () => {
-      clearProjects?.();
-      clearStack?.();
-    };
+  if (!flat) {
+    if (slides.length > 1) pinProjects();
+    if (C.stack.length) pinStack();
   }
-  if (touch && !reduced) {
-    // Revert the pins and their inline transforms when the phone turns sideways.
-    gsap.matchMedia().add({ tall: '(min-height: 560px)', short: '(max-height: 559px)' }, ctx => {
-      flat = !ctx.conditions.tall;
-      document.documentElement.classList.toggle('flat', flat);
-      if (!flat) return setupScenes();
-    });
-  } else if (!flat) setupScenes();
 
   /* ---------- контакты ---------- */
   const socialIcons = {
@@ -338,15 +341,16 @@
       lang = lang === 'ru' ? 'en' : 'ru';
       try { localStorage.setItem('lang', lang); } catch {}
       applyLang();
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
+      if (touch) refreshLayout();
+      else { ScrollTrigger.sort(); ScrollTrigger.refresh(); }
     },
     restore(y) {
       if (lenis) {
         lenis.resize();
         lenis.scrollTo(y, { immediate: true, force: true });
       } else window.scrollTo(0, y);
-      ScrollTrigger.update();
+      if (touch) requestFrame();
+      else ScrollTrigger.update();
       projectsST?.getTween()?.progress(1);
       wordTween?.scrollTrigger?.getTween()?.progress(1);
     }
@@ -354,7 +358,7 @@
 
   /* ---------- параллакс и ленты ---------- */
   applyLang();
-  if (!reduced) {
+  if (!reduced && !touch) {
     const rib = { trigger: '.ribbons', start: 'top bottom', end: 'bottom top', scrub: .5 };
     gsap.fromTo('.t1 textPath', { attr: { startOffset: '-28%' } }, { attr: { startOffset: '0%' }, ease: 'none', scrollTrigger: rib });
     gsap.fromTo('.t2 textPath', { attr: { startOffset: '0%' } }, { attr: { startOffset: '-28%' }, ease: 'none', scrollTrigger: { ...rib } });
@@ -402,12 +406,22 @@
   const contact = $('.contact'), links = $('.links'), dustCanvas = $('#dust');
   const sections = [$('.about'), $('.projects'), $('.stack'), contact];
   let anchors = [], max = 1, height = 1, aspect = 1, stackY, contactY, linksBottom, linksWidth;
+  let sectionPositions, slidePositions, stageY, barHeight, stackPlacement, copyEdge;
   function measure() {
     // Font loading can change the mobile viewport after the initial WebGL setup.
     sky?.resize();
     keys.about.alpha = innerWidth <= 860 ? .24 : .66;
     const top = el => el.getBoundingClientRect().top + scrollY, h = innerHeight;
     const [about, projects, stack] = sections;
+    if (touch) {
+      sectionPositions = sections.filter(el => !el.hidden).map(el => [el.id, top(el)]).reverse();
+      slidePositions = slides.map(({ el, p }) => {
+        const rect = el.getBoundingClientRect();
+        return { p, start: rect.top + scrollY, end: rect.bottom + scrollY };
+      });
+      stageY = top(stage.hidden ? projectsMore : stage);
+      barHeight = bar.offsetHeight;
+    }
     const ribY = top($('.ribbons')), projectsY = top(projects);
     stackY = top(stack.hidden ? contact : stack);
     contactY = top(contact);
@@ -416,6 +430,11 @@
     if (flat) plateGap = parseFloat(getComputedStyle(plates).getPropertyValue('--gap'));
     height = dustCanvas?.clientHeight || h;
     aspect = (dustCanvas?.clientWidth || innerWidth) / height;
+    if (touch) {
+      stackPlacement = measureStack();
+      const copy = stackCopy.getBoundingClientRect();
+      copyEdge = [2 * copy.right / height - aspect, copy.bottom + scrollY];
+    }
     if (innerWidth <= 860 && !wideHero()) {
       const start = bar.offsetHeight + 8, end = mark.offsetTop - 14;
       const scale = clamp((end - start) / height, .2, Math.min(.46, aspect * .96));
@@ -435,6 +454,11 @@
     }
   }
   const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+  function measureStack() {
+    const r = iso.getBoundingClientRect();
+    const cy = r.top + r.height / 2 - stackPin.getBoundingClientRect().top;
+    return [(r.left + r.right) / height - aspect, 1 - 2 * cy / height, plates.offsetWidth * 2 / height];
+  }
   function stateAt(y, rect) {
     let i = 0;
     while (i < anchors.length - 2 && y > anchors[i + 1][0]) i++;
@@ -442,11 +466,7 @@
     const f = clamp((y - y0) / (y1 - y0)), s = f * f * (3 - 2 * f);
     const same = A.shape === B.shape;
     const place = k => {
-      if (k === keys.stack) {
-        const r = iso.getBoundingClientRect();
-        const cy = r.top + r.height / 2 - stackPin.getBoundingClientRect().top;
-        return [(r.left + r.right) / height - aspect, 1 - 2 * cy / height, plates.offsetWidth * 2 / height];
-      }
+      if (k === keys.stack) return touch ? stackPlacement : measureStack();
       if (k === keys.contact) return [0, aspect < 1 ? -.66 : -.74, aspect];
       if (k === keys.hero && touch && wideHero() && innerHeight <= 560) {
         return [.44 * aspect, 0, .59];
@@ -462,7 +482,7 @@
     const top = 1 - 2 * rect.top / height, bottom = 1 - 2 * (stackY - y) / height;
     const exit = clamp((1 - bottom) / 2);
     const stackVisible = y > stackY - height && y < contactY;
-    const copy = stackVisible && stackCopy.getBoundingClientRect();
+    const copy = stackVisible && !touch && stackCopy.getBoundingClientRect();
     return {
       c0: mix(A.c0, B.c0, s), c1: mix(A.c1, B.c1, s), c2: mix(A.c2, B.c2, s),
       p1: mix(A.p1, B.p1, s), p2: mix(A.p2, B.p2, s),
@@ -472,30 +492,38 @@
       cut: [top, bottom],
       lift: rect.top > 0 ? .6 * clamp(top + 1, 0, 2) : -1.2 * exit * exit * (3 - 2 * exit),
       gap: 2 * plateGap * spread / height,
-      copy: copy ? [2 * copy.right / height - aspect, 1 - 2 * copy.bottom / height] : [-10, 10],
+      copy: stackVisible && touch ? [copyEdge[0], 1 - 2 * (copyEdge[1] - y) / height] :
+        copy ? [2 * copy.right / height - aspect, 1 - 2 * copy.bottom / height] : [-10, 10],
       contact: [1 - 2 * (contactY - y) / height, 1 - 2 * (linksBottom - y) / height, linksWidth / height]
     };
   }
 
   /* ---------- шапка, часы, цвет интерфейса ---------- */
   const bar = $('.bar'), time = $('.clock time'), fill = $('.clock b'), navLinks = $$('.bar nav a[href^="#"]');
-  let lastUI = '';
+  let lastUI = '', lastSection;
   function updateUI(y, state, sr) {
     let current = null;
-    for (const section of sections) {
-      if (!section.hidden && section.getBoundingClientRect().top < innerHeight * .5) current = section.id;
+    if (touch) {
+      current = sectionPositions.find(([, top]) => top < y + innerHeight * .5)?.[0];
+    } else {
+      for (const section of sections) {
+        if (!section.hidden && section.getBoundingClientRect().top < innerHeight * .5) current = section.id;
+      }
     }
-    const p = clamp(y / max), minutes = Math.round(23 * 60 + 40 + p * 390) % 1440; // 23:40 → 06:10
-    time.textContent = String(minutes / 60 | 0).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
-    fill.style.transform = `scaleY(${p})`;
+    if (!touch || !mobile.matches) {
+      const p = clamp(y / max), minutes = Math.round(23 * 60 + 40 + p * 390) % 1440;
+      time.textContent = String(minutes / 60 | 0).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+      fill.style.transform = `scaleY(${p})`;
+    }
     let project;
     if (slides.length && !flat && sr.top < 40 && sr.bottom > 60) project = slides[activeSlide].p;
+    else if (touch) project = slidePositions.find(({ start, end }) => start < y + 40 && end > y + 40)?.p;
     else if (flat) {
       const s = slides.find(s => { const r = s.el.getBoundingClientRect(); return r.top < 40 && r.bottom > 40; });
       project = s?.p;
     }
     // Let the actual slide gradient and its animated clip show through the header.
-    const overProjects = sr.top < bar.offsetHeight && y < stackY;
+    const overProjects = sr.top < (touch ? barHeight : bar.offsetHeight) && y < stackY;
     bar.classList.toggle('over-projects', overProjects);
     // Fade the existing gradient in as scrolling starts so the snow cannot blink out in one frame.
     const progress = clamp(y / 40);
@@ -511,7 +539,10 @@
       bar.style.setProperty('--veil', veil);
       bar.style.setProperty('--bar-surface', project?.bg || 'var(--night)');
     }
-    navLinks.forEach(a => a.getAttribute('href') === '#' + current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    if (current !== lastSection) {
+      lastSection = current;
+      navLinks.forEach(a => a.getAttribute('href') === '#' + current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    }
   }
 
   let shownY = -1, clock = 0, dirty = true, state;
@@ -528,7 +559,7 @@
     if (!reduced) clock += Math.min(delta, 50) / 1000;
     mouse.x += (mouse.tx - mouse.x) * .06; mouse.y += (mouse.ty - mouse.y) * .06;
     if (moved || dirty) {
-      const rect = (stage.hidden ? projectsMore : stage).getBoundingClientRect();
+      const rect = touch ? { top: stageY - y } : (stage.hidden ? projectsMore : stage).getBoundingClientRect();
       state = stateAt(y, rect);
       state.covered = rect.top <= 0 && stackY - y >= innerHeight;
       updateUI(y, state, rect);
@@ -536,10 +567,34 @@
     }
     if (!state.covered) sky?.draw(state, clock, reduced || !fine || mobile.matches ? idleMouse : mouse, delta);
   }
-  gsap.ticker.add(frame);
+  let pendingFrame = 0, lastFrame = -Infinity;
+  function requestFrame() {
+    if (!pendingFrame && !document.hidden && !sheet.open) pendingFrame = requestAnimationFrame(touchFrame);
+  }
+  function touchFrame(now) {
+    pendingFrame = 0;
+    if (document.hidden || sheet.open) return;
+    const delta = now - lastFrame;
+    if (dirty || delta >= 32) {
+      frame(now, Number.isFinite(delta) ? delta : 16);
+      lastFrame = now;
+    }
+    // Covered canvases sleep until a scroll or layout change exposes them again.
+    if (dirty || scrollY !== shownY || (sky && !reduced && !state?.covered)) requestFrame();
+  }
+  function refreshLayout() {
+    measure();
+    dirty = true;
+    if (touch) requestFrame();
+  }
+  if (touch) {
+    addEventListener('scroll', requestFrame, { passive: true });
+    document.addEventListener('visibilitychange', requestFrame);
+    new ResizeObserver(refreshLayout).observe($('main'));
+  } else gsap.ticker.add(frame);
 
   // Keep the WebGL viewport in sync while the debounced layout refresh is pending.
-  if (dustCanvas && sky) new ResizeObserver(() => {
+  if (dustCanvas && sky && !touch) new ResizeObserver(() => {
     if (dustCanvas.clientHeight !== height || dustCanvas.clientWidth !== Math.round(aspect * height)) {
       measure();
       dirty = true;
@@ -551,13 +606,27 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       // на телефонах высота прыгает из-за панели браузера - не пересобираем
+      if (touch && innerWidth === lastW && dustCanvas?.clientHeight === lastCanvasH) {
+        dirty = true;
+        requestFrame();
+        return;
+      }
       if (!fine && innerWidth === lastW && Math.abs(innerHeight - lastH) < 140 && dustCanvas?.clientHeight === lastCanvasH) return;
       lastW = innerWidth; lastH = innerHeight; lastCanvasH = dustCanvas?.clientHeight;
-      fitMark(); ScrollTrigger.refresh();
+      fitMark();
+      if (touch) refreshLayout();
+      else ScrollTrigger.refresh();
     }, 180);
   });
-  ScrollTrigger.addEventListener('refresh', () => { measure(); dirty = true; });
+  if (!touch) ScrollTrigger.addEventListener('refresh', refreshLayout);
   document.fonts.load("100px Dela").then(fitMark);
-  document.fonts.ready.then(() => { fitMark(); ScrollTrigger.sort(); ScrollTrigger.refresh(); });
-  measure();
+  document.fonts.ready.then(() => {
+    fitMark();
+    if (touch) refreshLayout();
+    else { ScrollTrigger.sort(); ScrollTrigger.refresh(); }
+  });
+  if (touch) {
+    fitMark();
+    refreshLayout();
+  } else measure();
 })();

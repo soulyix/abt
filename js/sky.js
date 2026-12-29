@@ -1,5 +1,7 @@
 /* Живой фон: небо (шейдер) + частицы, перетекающие из формы в форму. */
-window.createSky = function (layers = 4) {
+window.createSky = function (layers = 4, winterOnly = false) {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const lightWinter = touch && winterOnly;
   const rings = Math.max(1, layers);
   const skyC = document.getElementById('sky'), dustC = document.getElementById('dust');
   const g1 = skyC.getContext('webgl', { antialias: false, alpha: false });
@@ -29,7 +31,7 @@ window.createSky = function (layers = 4) {
     float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+7.1;a*=.5;}return v;}
+    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<${touch ? 3 : 4};i++){v+=a*n(p);p=p*2.03+7.1;a*=.5;}return v;}
     void main(){
       vec2 uv=gl_FragCoord.xy/res,p=(gl_FragCoord.xy-.5*res)/res.y;
       float t=time*.02;
@@ -49,9 +51,9 @@ window.createSky = function (layers = 4) {
         rock=mix(rock,c1*1.25,smoothstep(.0,.38,y-m.y)*.5);
         col=mix(col,rock,smoothstep(-.004,.004,y-m.y));
       }
-      /* снег: пять слоёв по глубине */
-      for(int i=0;i<5;i++){
-        float k=float(i),sc=26.-k*4.6;
+      // Snow layers at different depths.
+      for(int i=0;i<${touch ? 3 : 5};i++){
+        float k=float(i)${touch ? "*2." : ""},sc=26.-k*4.6;
         vec2 q=p*sc+vec2(time*(.12+k*.05)+sin(time*.3+p.y*3.+k)*.4,time*(.5+k*.12)-scroll*(.5+k*.55))+mouse*k*.12;
         vec2 g=floor(q),o=vec2(h(g+k),h(g+k+9.))*.6+.2;
         float r=.025+k*.017;
@@ -156,10 +158,8 @@ window.createSky = function (layers = 4) {
     }`);
 
   /* ---------- формы ---------- */
-  const touch = matchMedia('(pointer: coarse)').matches;
-  const limited = touch && (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4);
-  const small = limited || Math.min(innerWidth, innerHeight) < 700;
-  const N = small ? 6500 : 16000;
+  const small = Math.min(innerWidth, innerHeight) < 700;
+  const N = lightWinter ? 1400 : touch ? 3600 : small ? 6500 : 16000;
   let seed = 9;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const TAU = Math.PI * 2, order = [...Array(N).keys()];
@@ -182,7 +182,7 @@ window.createSky = function (layers = 4) {
   const C = [[0,1,0,.2,1.75],[-.6,.7,.3,.14,1.25],[.65,.65,-.3,.13,1.2],[-.2,.55,-.75,.11,1.1],[.25,.5,.75,.11,1.05],[-.8,.25,-.4,.09,.85],[.8,.2,.45,.09,.85]];
   const share = C.map(c => Math.sqrt(c[3]) * c[4]), total = share.reduce((a, b) => a + b);
   const shapes = {
-    crystal: shape((i, f) => {
+    crystal: (i, f) => {
       let j = 0, acc = share[0] / total; while (f >= acc && j < 6) acc += share[++j] / total;
       const [tx, ty, tz, w, len] = C[j], l = Math.hypot(tx, ty, tz), d = [tx / l, ty / l, tz / l], q = Math.hypot(d[0], d[1]);
       const U = [d[1] / q, -d[0] / q, 0], V = [-d[2] * U[1], d[2] * U[0], d[0] * U[1] - d[1] * U[0]];
@@ -193,16 +193,16 @@ window.createSky = function (layers = 4) {
       const lit = Math.max(0, -.6 * n(0) + .45 * n(1) + .65 * n(2));
       const p = [0, 1, 2].map(k => d[k] * h * len + U[k] * u + V[k] * v);
       return [p[0], p[1] - .78, p[2], kind < .24 || kind > .86 ? .9 : .28 + .62 * lit];
-    }),
-    vortex: shape((i, f) => { // скрученный ледяной брус, замкнутый в кольцо
+    },
+    vortex: (i, f) => { // скрученный ледяной брус, замкнутый в кольцо
       const a = rnd() * TAU, tw = a, k = rnd(), edge = k < .24, side = rnd() * 4 | 0, half = .23;
       const e = edge ? 1 : k < .34 ? [-.5, 0, .5][rnd() * 3 | 0] : rnd() * 2 - 1;
       const u = [1, -e, -1, e][side] * half, v = [e, 1, -e, -1][side] * half, na = side * TAU / 4 + tw;
       const c = Math.cos(tw), n = Math.sin(tw), r = .76 + u * c - v * n;
       const lit = Math.max(0, -.5 * Math.cos(na) * Math.cos(a) + .5 * Math.cos(na) * Math.sin(a) + .7 * Math.sin(na));
       return [Math.cos(a) * r, Math.sin(a) * r, u * n + v * c, edge ? 1 : .3 + .65 * lit];
-    }),
-    drifts: shape(i => { // три гряды сугробов с острыми гребнями
+    },
+    drifts: i => { // три гряды сугробов с острыми гребнями
       const x = rnd() * 4.6 - 2.3, kind = i % 10, band = rnd() * 3 | 0;
       const crestZ = b => -.62 + b * .62 + Math.sin(x * 1.9 + b * 2.1) * .17;
       const z = kind < 2 ? crestZ(band) : kind < 7 ? (rnd() * 26 | 0) / 12.5 - 1 : rnd() * 2 - 1;
@@ -212,23 +212,23 @@ window.createSky = function (layers = 4) {
         y += h; slope += d < 0 ? h : -h * .5;
       }
       return [x, y, z, kind < 2 ? 1 : Math.min(.95, Math.max(.25, .5 + slope * 2.2))];
-    }),
-    core: shape(i => {
+    },
+    core: i => {
       const a = rnd() * TAU, edge = rnd() < .27;
       const radius = .79 + (edge ? 0 : (rnd() - rnd()) * .14);
       return [Math.cos(a) * radius, (rings - 1) / 2 - i % rings, Math.sin(a) * radius, edge ? .95 : .25 + rnd() * .45];
-    }),
-    snow: shape(i => {
+    },
+    snow: i => {
       // Wind-blown snow trails dip below the links and curl up at the edges.
       const x = rnd() * 2.16 - 1.08, band = i % 3, z = rnd();
       const crest = Math.sin(x * 5 + band * 1.9) * .055 + .28 * x * x;
       const powder = (rnd() - rnd()) * (rnd() < .86 ? .065 : .26);
       return [x, crest - band * .055 + powder, z, .22 + .68 * Math.exp(-Math.abs(powder) * 45)];
-    })
+    }
   };
   const upload = data => { const b = g2.createBuffer(); g2.bindBuffer(g2.ARRAY_BUFFER, b); g2.bufferData(g2.ARRAY_BUFFER, data, g2.STATIC_DRAW); return b; };
   const buffers = {};
-  for (const k in shapes) buffers[k] = upload(shapes[k]);
+  for (const k of lightWinter ? ['snow'] : Object.keys(shapes)) buffers[k] = upload(shape(shapes[k]));
   const seedBuf = upload(new Float32Array(N * 4).map(rnd)), rankBuf = upload(Float32Array.from({ length: N }, (_, i) => i / N));
   const loc = {}; ['a', 'b', 's', 'rank'].forEach(k => loc[k] = g2.getAttribLocation(dust.p, k));
   const attr = (l, buf, n) => { g2.bindBuffer(g2.ARRAY_BUFFER, buf); g2.enableVertexAttribArray(l); g2.vertexAttribPointer(l, n, g2.FLOAT, false, 0, 0); };
@@ -239,7 +239,7 @@ window.createSky = function (layers = 4) {
   const drawProject = projectAnchor && makeProjectParticles(projectAnchor);
 
   function makeProjectParticles(anchor) {
-    const count = small ? 520 : 840;
+    const count = touch ? 320 : small ? 520 : 840;
     // Use a separate seed so these shapes do not change the existing snow scene.
     let seed = 81;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -285,12 +285,18 @@ window.createSky = function (layers = 4) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let position, previousScroll, origin, layoutDirty = true;
     const invalidate = () => { layoutDirty = true; };
+    let nearby = true;
+    if (touch) new IntersectionObserver(([entry]) => {
+      nearby = entry.isIntersecting;
+      invalidate();
+    }, { rootMargin: '100px 0px' }).observe(anchor);
     const observer = new ResizeObserver(invalidate);
     observer.observe(anchor);
     observer.observe(document.body);
     new MutationObserver(invalidate).observe(document.documentElement, { attributeFilter: ['lang'] });
     document.fonts.ready.then(invalidate);
     return time => {
+      if (!nearby) return false;
       if (layoutDirty || previousScroll !== scrollY) {
         previousScroll = scrollY; layoutDirty = false;
         const { left, top, width } = anchor.getBoundingClientRect();
@@ -328,10 +334,14 @@ window.createSky = function (layers = 4) {
 
   let W = 0, H = 0, dpr = 1, lastSky = -1;
   function resize() {
-    const width = skyC.clientWidth, height = skyC.clientHeight, ratio = Math.min(devicePixelRatio || 1, 1.5);
+    const width = skyC.clientWidth, height = skyC.clientHeight;
+    if (!width || !height) return;
+    // Bound both the pixel density and the surface area on high-DPR touch screens.
+    const ratio = Math.min(devicePixelRatio || 1, touch ? .95 : 1.5,
+      touch ? Math.sqrt(480000 / (width * height)) : Infinity);
     if (W === width && H === height && dpr === ratio) return;
     W = width; H = height; dpr = ratio; lastSky = -1;
-    const s = small ? .6 : .55; // небо мягкое - рисуем в пониженном разрешении
+    const s = touch ? Math.min(.38, ratio * .5) : small ? .6 : .55;
     skyC.width = Math.round(W * s); skyC.height = Math.round(H * s);
     dustC.width = Math.round(W * dpr); dustC.height = Math.round(H * dpr);
     g1.viewport(0, 0, skyC.width, skyC.height); g2.viewport(0, 0, dustC.width, dustC.height);
@@ -352,9 +362,11 @@ window.createSky = function (layers = 4) {
   const density = { crystal: .72, core: .44, snow: .72 };
   let from, to;
   function draw(d, time, mouse, ms) {
-    adapt(ms); keep += (target - keep) * .03;
+    if (!touch) {
+      adapt(ms); keep += (target - keep) * .03;
+    }
     // Keep the particles responsive while limiting the cost of the soft background.
-    if (!touch || time === 0 || time - lastSky >= (limited || target < 1 ? .032 : .015)) {
+    if (!touch || time === 0 || time - lastSky >= .048) {
       lastSky = time;
       drawSky(d, time, mouse);
     }
