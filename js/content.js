@@ -25,7 +25,7 @@ window.CONTENT = {
     role:    { ru: "Роль", en: "Role" },
     year:    { ru: "Год", en: "Year" },
     tech:    { ru: "Технологии", en: "Built with" },
-    top:     { ru: "Вернуться в полночь", en: "Back to midnight" }
+    top:     { ru: "Вернуться наверх", en: "Back to Top" }
   },
 
   catalog: {
