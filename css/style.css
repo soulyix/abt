@@ -495,3 +495,10 @@ html:not(.flat) .stack-copy{box-sizing:content-box;padding-bottom:24px;margin-bo
   }
   .touch-reel .shot{max-width:min(100%,calc(32svh * 1.4545))}
 }
+
+.touch-layout .scroll-stack{min-height:340svh}
+.touch-layout .scroll-stack .stack-pin{position:sticky;top:0;height:100svh}
+.touch-layout .scroll-stack .stack-copy{min-height:0;max-height:100%;overflow:auto;scrollbar-width:thin}
+@media(max-width:860px){
+  .touch-layout .scroll-stack .stack-pin{grid-template-rows:minmax(0,auto) 1fr}
+}

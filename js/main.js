@@ -315,15 +315,21 @@
     L.items.forEach((name, k) => { const li = make('li', '', items); li.textContent = t(name); li.style.setProperty('--i', k); });
   }
   const stackPin = $('.stack-pin'), stackCopy = $('.stack-copy'), iso = $('.iso');
+  const stackSection = $('#stack');
   const spread = Math.min(1, 3 / Math.max(1, C.stack.length - 1));
   plates.style.setProperty('--spread', spread);
   if (!C.stack.length) {
-    $('#stack').hidden = true;
+    stackSection.hidden = true;
     $('nav a[href="#stack"]').hidden = true;
   }
   let stackST = null, plateGap = 12;
+  let stackTravel = 0, stackProgress = -1, stackOpenGap = 12;
+  const openStack = gsap.parseEase('power2.inOut');
+  const fullStackGap = h => innerWidth <= 860 ? Math.min(48, h * .06) : Math.min(108, h * .12);
   function pickLayer(i) {
-    if (stackST) scrollToY(stackST.start + (stackST.end - stackST.start) * (.2 + (i + .5) / C.stack.length * .8));
+    const progress = .2 + (i + .5) / C.stack.length * .8;
+    if (stackST) scrollToY(stackST.start + (stackST.end - stackST.start) * progress);
+    else if (stackTravel) scrollToY(stackY + stackTravel * progress);
     else { setLayer(i); refreshLayout(); }
   }
   C.stack.forEach((L, i) => {
@@ -333,20 +339,36 @@
     p.innerHTML = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">${PATTERNS[L.pattern] || PATTERNS.grid}</svg>`;
     p.addEventListener('click', () => pickLayer(i));
   });
+  function updateStack(progress, fullGap) {
+    const open = openStack(clamp(progress / .22));
+    plateGap = 12 + (fullGap - 12) * open;
+    plates.style.setProperty('--gap', plateGap + 'px');
+    plates.style.setProperty('--spin', (-62 + 34 * progress) + 'deg');
+    const i = Math.floor(clamp((progress - .2) / .8, 0, .999) * C.stack.length);
+    if (i !== layer) setLayer(i);
+  }
   function pinStack() {
-    const full = () => innerWidth <= 860 ? Math.min(48, innerHeight * .06) : Math.min(108, innerHeight * .12);
     stackST = ScrollTrigger.create({
       trigger: '.stack-pin', start: 'top top', end: () => '+=' + innerHeight * 2.4, pin: true, refreshPriority: 1,
-      onUpdate: self => {
-        const pr = self.progress, open = gsap.parseEase('power2.inOut')(clamp(pr / .22));
-        plateGap = 12 + (full() - 12) * open;
-        plates.style.setProperty('--gap', plateGap + 'px');
-        plates.style.setProperty('--spin', (-62 + 34 * pr) + 'deg');
-        const i = Math.floor(clamp((pr - .2) / .8, 0, .999) * C.stack.length);
-        if (i !== layer) setLayer(i);
-      }
+      onUpdate: self => updateStack(self.progress, fullStackGap(innerHeight))
     });
     plates.style.setProperty('--gap', plateGap + 'px');
+  }
+  function configureTouchStack() {
+    const pinned = reelViewport.matches;
+    stackSection.classList.toggle('scroll-stack', pinned);
+    if (!pinned) {
+      stackProgress = -1;
+      plates.style.removeProperty('--gap');
+      plates.style.removeProperty('--spin');
+    }
+    refreshLayout();
+  }
+  function updateTouchStack(y) {
+    const progress = clamp((y - stackY) / stackTravel);
+    if (progress === stackProgress) return;
+    stackProgress = progress;
+    updateStack(progress, stackOpenGap);
   }
 
   if (!flat) {
@@ -457,7 +479,7 @@
     contact: K('#050d15', '#162f41', '#7199b4', '#85bad8', '#dff6ff', 'snow', .56)
   };
   const contact = $('.contact'), links = $('.links'), dustCanvas = $('#dust');
-  const sections = [$('.about'), $('.projects'), $('.stack'), contact];
+  const sections = [$('.about'), $('.projects'), stackSection, contact];
   let anchors = [], max = 1, height = 1, aspect = 1, stackY, contactY, linksBottom, linksWidth;
   let sectionPositions, slidePositions, stageY, barHeight, stackPlacement, copyEdge;
   function measure() {
@@ -484,14 +506,15 @@
     contactY = top(contact);
     linksBottom = top(links) + links.offsetHeight;
     linksWidth = links.offsetWidth;
-    if (flat) plateGap = parseFloat(getComputedStyle(plates).getPropertyValue('--gap'));
+    stackTravel = stack.classList.contains('scroll-stack') ? stack.offsetHeight - stackPin.offsetHeight : 0;
+    if (stackTravel) {
+      const fullGap = fullStackGap(stackPin.offsetHeight);
+      if (stackOpenGap !== fullGap) stackProgress = -1;
+      stackOpenGap = fullGap;
+    } else if (flat) plateGap = parseFloat(getComputedStyle(plates).getPropertyValue('--gap'));
     height = dustCanvas?.clientHeight || h;
     aspect = (dustCanvas?.clientWidth || innerWidth) / height;
-    if (touch) {
-      stackPlacement = measureStack();
-      const copy = stackCopy.getBoundingClientRect();
-      copyEdge = [2 * copy.right / height - aspect, copy.bottom + scrollY];
-    }
+    if (touch) measureTouchStack();
     if (innerWidth <= 860 && !wideHero()) {
       const start = bar.offsetHeight + 8, end = mark.offsetTop - 14;
       const scale = clamp((end - start) / height, .2, Math.min(.46, aspect * .96));
@@ -515,6 +538,11 @@
     const r = iso.getBoundingClientRect();
     const cy = r.top + r.height / 2 - stackPin.getBoundingClientRect().top;
     return [(r.left + r.right) / height - aspect, 1 - 2 * cy / height, plates.offsetWidth * 2 / height];
+  }
+  function measureTouchStack() {
+    stackPlacement = measureStack();
+    const copy = stackCopy.getBoundingClientRect();
+    copyEdge = [2 * copy.right / height - aspect, copy.bottom - stackPin.getBoundingClientRect().top];
   }
   function stateAt(y, rect) {
     let i = 0;
@@ -540,6 +568,7 @@
     const exit = clamp((1 - bottom) / 2);
     const stackVisible = y > stackY - height && y < contactY;
     const copy = stackVisible && !touch && stackCopy.getBoundingClientRect();
+    const stackTop = stackTravel ? Math.max(stackY - y, Math.min(0, stackY + stackTravel - y)) : stackY - y;
     return {
       c0: mix(A.c0, B.c0, s), c1: mix(A.c1, B.c1, s), c2: mix(A.c2, B.c2, s),
       p1: mix(A.p1, B.p1, s), p2: mix(A.p2, B.p2, s),
@@ -549,7 +578,7 @@
       cut: [top, bottom],
       lift: rect.top > 0 ? .6 * clamp(top + 1, 0, 2) : -1.2 * exit * exit * (3 - 2 * exit),
       gap: 2 * plateGap * spread / height,
-      copy: stackVisible && touch ? [copyEdge[0], 1 - 2 * (copyEdge[1] - y) / height] :
+      copy: stackVisible && touch ? [copyEdge[0], 1 - 2 * (copyEdge[1] + stackTop) / height] :
         copy ? [2 * copy.right / height - aspect, 1 - 2 * copy.bottom / height] : [-10, 10],
       contact: [1 - 2 * (contactY - y) / height, 1 - 2 * (linksBottom - y) / height, linksWidth / height]
     };
@@ -619,6 +648,7 @@
     if (!reduced) clock += Math.min(delta, 50) / 1000;
     mouse.x += (mouse.tx - mouse.x) * .06; mouse.y += (mouse.ty - mouse.y) * .06;
     if (moved || dirty) {
+      if (stackTravel) updateTouchStack(y);
       const rect = touch ? { top: stageY - y } : (stage.hidden ? projectsMore : stage).getBoundingClientRect();
       state = stateAt(y, rect);
       state.covered = rect.top <= 0 && stackY - y >= innerHeight;
@@ -652,6 +682,13 @@
     addEventListener('scroll', requestFrame, { passive: true });
     document.addEventListener('visibilitychange', requestFrame);
     new ResizeObserver(refreshLayout).observe($('main'));
+    if (!reduced && C.stack.length) {
+      new ResizeObserver(() => {
+        measureTouchStack();
+        dirty = true;
+        requestFrame();
+      }).observe(stackCopy);
+    }
   } else gsap.ticker.add(frame);
 
   // Keep the WebGL viewport in sync while the debounced layout refresh is pending.
@@ -692,5 +729,9 @@
       configureReel();
       reelViewport.addEventListener('change', configureReel);
     } else refreshLayout();
+    if (!reduced && C.stack.length) {
+      configureTouchStack();
+      reelViewport.addEventListener('change', configureTouchStack);
+    }
   } else measure();
 })();
