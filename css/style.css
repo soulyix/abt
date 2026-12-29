@@ -477,6 +477,7 @@ html:not(.flat) .stack-copy{box-sizing:content-box;padding-bottom:24px;margin-bo
 /* The spacer supplies the scroll distance while the stage stays in view. */
 .touch-reel .project-reel{height:calc(100lvh * var(--project-screens))}
 .touch-reel .stage{position:sticky;top:0;height:100lvh;overflow:hidden}
+.touch-reel .bar.reel-backdrop{background:none}
 .touch-reel.touch-layout .slide{
   position:absolute;min-height:0;
   padding-block:clamp(68px,11svh,100px) calc(20px + 100lvh - 100svh);

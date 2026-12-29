@@ -101,7 +101,10 @@
   /* ---------- проекты ---------- */
   const stage = $('.stage'), sheet = $('.sheet');
   const reelViewport = matchMedia('(min-height: 560px)');
-  let reel, reelTimeline, reelTravel = 0, reelTime = -1;
+  const reveal = { start: .1, duration: .8, ease: 'power2.inOut' };
+  const revealEase = gsap.parseEase(reveal.ease);
+  let reel, reelTimeline, reelTravel = 0, reelHeight = 0, reelTime = -1;
+  let reelFrom = -1, reelTo = -1;
   const techList = p => Array.isArray(p.tech) ? p.tech.join(', ') : p.tech;
   let openProject = null;
   function fillSheet() {
@@ -230,7 +233,7 @@
       tl.fromTo(s.giant, { xPercent: i ? 30 : 4 }, { xPercent: i === n - 1 ? 0 : -30, duration: i && i < n - 1 ? 2 : 1 }, Math.max(0, i - 1));
       if (i) {
         // следующая «комната» поднимается аркой, предыдущая отступает вглубь
-        tl.fromTo(s.el, { clipPath: 'inset(100% 22% 0% 22% round 50vw 50vw 0 0)' }, { clipPath: 'inset(0% 0% 0% 0% round 0vw 0vw 0 0)', duration: .8, ease: 'power2.inOut' }, i - 1 + .1);
+        tl.fromTo(s.el, { clipPath: 'inset(100% 22% 0% 22% round 50vw 50vw 0 0)' }, { clipPath: 'inset(0% 0% 0% 0% round 0vw 0vw 0 0)', duration: reveal.duration, ease: reveal.ease }, i - 1 + reveal.start);
         tl.fromTo(s.shot, { y: () => (touch ? stage.clientHeight : innerHeight) * .35, rotate: 7 }, { y: 0, rotate: 0, duration: .8, ease: 'power3.out' }, i - 1 + .2);
         tl.fromTo(s.info, { y: 140 }, { y: 0, duration: .75, ease: 'power3.out' }, i - 1 + .25);
         tl.to(slides[i - 1].shot, { scale: .82, y: -60, duration: .8 }, i - 1 + .1);
@@ -256,7 +259,7 @@
     else {
       reelTimeline?.revert();
       reelTimeline = null;
-      reelTime = -1;
+      reelTime = reelFrom = reelTo = -1;
       $('.dots', stage)?.remove();
       slides.forEach(({ el }) => {
         el.style.removeProperty('z-index');
@@ -271,13 +274,19 @@
     const progress = clamp((y - stageY) / reelTravel);
     const time = progress * (slides.length - 1);
     if (time === reelTime) return;
-    const from = Math.floor(time), to = Math.ceil(time);
-    if (from !== Math.floor(reelTime) || to !== Math.ceil(reelTime)) {
+    const outgoing = Math.floor(time), incoming = Math.ceil(time);
+    const mask = clamp((time - outgoing - reveal.start) / reveal.duration);
+    const from = mask === 1 ? incoming : outgoing;
+    const to = mask === 0 ? outgoing : incoming;
+    if (from !== reelFrom || to !== reelTo) {
       slides.forEach(({ el }, index) => { el.classList.toggle('reel-hidden', index !== from && index !== to); });
+      reelFrom = from;
+      reelTo = to;
     }
     reelTimeline.progress(progress);
-    // Switch the controls and header ink once the rising mask reaches the top.
-    const index = Math.floor(time + .12);
+    // The same easing drives the mask edge and the ink above the visible slide.
+    const edge = (1 - revealEase(mask)) * reelHeight;
+    const index = edge <= barHeight / 2 ? to : from;
     if (index !== activeSlide || reelTime < 0) {
       setSlide(index);
       dirty = true;
@@ -464,7 +473,10 @@
         return { p, start: rect.top + scrollY, end: rect.bottom + scrollY };
       });
       stageY = top(stage.hidden ? projectsMore : reel || stage);
-      if (reelTimeline) reelTravel = Math.max(1, reel.offsetHeight - stage.offsetHeight);
+      if (reelTimeline) {
+        reelHeight = stage.offsetHeight;
+        reelTravel = Math.max(1, reel.offsetHeight - reelHeight);
+      }
       barHeight = bar.offsetHeight;
     }
     const ribY = top($('.ribbons')), projectsY = top(projects);
@@ -571,6 +583,8 @@
     // Let the actual slide gradient and its animated clip show through the header.
     const overProjects = sr.top < (touch ? barHeight : bar.offsetHeight) && y < stackY;
     bar.classList.toggle('over-projects', overProjects);
+    const reelBehindBar = reelTimeline && y >= stageY && y + barHeight <= stageY + reelTravel + reelHeight;
+    bar.classList.toggle('reel-backdrop', Boolean(reelBehindBar));
     // Fade the existing gradient in as scrolling starts so the snow cannot blink out in one frame.
     const progress = clamp(y / 40);
     const veilAlpha = progress * progress * (3 - 2 * progress);
