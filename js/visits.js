@@ -1,5 +1,5 @@
 (() => {
-  const endpoint = '';
+  const endpoint = 'https://abt-visits.soulyix.workers.dev/visits';
   if (!endpoint || location.origin !== 'https://soulyix.space' || window.top !== window.self) return;
 
   const counter = document.querySelector('.visit-counter');
