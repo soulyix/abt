@@ -77,8 +77,8 @@ window.CONTENT = {
       {
         title: { ru: "Обсуждение", en: "Discussion" },
         text: {
-          ru: "Определяем задачу, функциональность, стоимость и сроки. Условия оплаты согласуем заранее. Для крупных проектов можем разбить оплату на этапы.",
-          en: "We discuss the requirements, features, budget and timeline. We agree on payment terms in advance. For larger projects, we can split payment into stages."
+          ru: "Согласовываем задачу, стоимость, сроки и условия оплаты.",
+          en: "We agree on the project requirements, pricing, timeline and payment terms."
         }
       },
       {
@@ -88,13 +88,13 @@ window.CONTENT = {
       {
         title: { ru: "Проверка", en: "Review" },
         text: {
-          ru: "Готовый проект можно показать на тестовом адресе, чтобы вы проверили его до окончательной оплаты. Перед передачей вносим согласованные правки. Небольшой проект по договорённости можно оплатить после проверки результата.",
-          en: "I can share a preview link so you can review the finished project before final payment. I make the agreed revisions before delivery. For smaller projects, we can agree on payment after you review the result."
+          ru: "Вы проверяете проект на тестовом адресе. Вношу согласованные правки до окончательной оплаты.",
+          en: "You review the project in a test environment. I make the agreed revisions before final payment."
         }
       },
       {
-        title: { ru: "Передача", en: "Delivery" },
-        text: { ru: "Передаю готовый проект и при необходимости помогаю с запуском.", en: "I deliver the finished project and help with the launch if needed." }
+        title: { ru: "Оплата и передача", en: "Payment & Delivery" },
+        text: { ru: "После согласования результата - оплата согласно договорённости, передача проекта и помощь с запуском.", en: "Once the result is approved, payment is made as agreed. I deliver the project and help with the launch if needed." }
       }
     ],
     faqTitle: { ru: "Частые вопросы", en: "Frequently Asked Questions" },
