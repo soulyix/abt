@@ -176,7 +176,10 @@ main{position:relative}
 .links a::before{content:'';position:absolute;inset:0;background:var(--ink);transform:scaleY(0);transform-origin:bottom;z-index:-1;transition:transform .45s cubic-bezier(.7,0,.2,1)}
 .links a:hover,.links a:focus-visible{color:#ffe3d2}
 .links a:hover::before,.links a:focus-visible::before{transform:scaleY(1)}
-footer{display:flex;justify-content:space-between;gap:16px;font-size:14px;padding-top:4vh}
+footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;font-size:14px;padding-top:4vh}
+.footer-meta{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 12px;margin-inline-start:auto;min-width:0;text-align:end}
+.visit-counter:not([hidden]){display:inline-flex;align-items:center;gap:5px;color:var(--soft);font-size:12px;overflow-wrap:anywhere}
+.visit-counter svg{flex:none}
 
 /* окно проекта */
 .sheet{margin:auto;width:min(880px,calc(100% - 28px));max-height:calc(100svh - 40px);border:0;border-radius:22px;background:#0f1f2d;color:var(--ink);overflow:auto;overscroll-behavior:contain}
@@ -339,6 +342,7 @@ html:not(.flat) .stack-copy{box-sizing:content-box;padding-bottom:24px;margin-bo
   footer a{display:flex;align-items:center;min-height:44px;text-align:right}
 }
 @media(max-width:520px){
+  .footer-meta{flex-direction:column;align-items:flex-end}
   .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .slide h3{font-size:clamp(24px,7.2vw,28px)}
   .slide-info p{font-size:clamp(16px,4.4vw,18px)}

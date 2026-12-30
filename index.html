@@ -125,7 +125,16 @@
         </div>
         <ul class="links"></ul>
       </div>
-      <footer><span>© <span id="yr"></span> soulyix</span><a href="#top" data-t="ui.top"></a></footer>
+      <footer>
+        <a href="#top" data-t="ui.top"></a>
+        <div class="footer-meta">
+          <span>© <span id="yr"></span> soulyix</span>
+          <span class="visit-counter" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            <span class="visit-counts"></span>
+          </span>
+        </div>
+      </footer>
     </section>
   </main>
 
@@ -145,5 +154,6 @@
   <script src="js/transitions.js"></script>
   <script src="js/sky.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/visits.js" async></script>
 </body>
 </html>
