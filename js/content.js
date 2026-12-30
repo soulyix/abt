@@ -76,7 +76,10 @@ window.CONTENT = {
     steps: [
       {
         title: { ru: "Обсуждение", en: "Discussion" },
-        text: { ru: "Определяем задачу, функциональность, стоимость и сроки.", en: "We discuss the requirements, features, budget and timeline." }
+        text: {
+          ru: "Определяем задачу, функциональность, стоимость и сроки. Условия оплаты согласуем заранее. Для крупных проектов можем разбить оплату на этапы.",
+          en: "We discuss the requirements, features, budget and timeline. We agree on payment terms in advance. For larger projects, we can split payment into stages."
+        }
       },
       {
         title: { ru: "Разработка", en: "Development" },
@@ -84,7 +87,10 @@ window.CONTENT = {
       },
       {
         title: { ru: "Проверка", en: "Review" },
-        text: { ru: "Проверяем готовый проект и вносим согласованные правки.", en: "We review the project and make the agreed revisions." }
+        text: {
+          ru: "Готовый проект можно показать на тестовом адресе, чтобы вы проверили его до окончательной оплаты. Перед передачей вносим согласованные правки. Небольшой проект по договорённости можно оплатить после проверки результата.",
+          en: "I can share a preview link so you can review the finished project before final payment. I make the agreed revisions before delivery. For smaller projects, we can agree on payment after you review the result."
+        }
       },
       {
         title: { ru: "Передача", en: "Delivery" },
@@ -105,6 +111,13 @@ window.CONTENT = {
         answer: {
           ru: "Сроки зависят от объёма и сложности задачи. Обсудим их перед началом работы.",
           en: "The timeline depends on the scope and complexity of the project. We'll discuss it before starting."
+        }
+      },
+      {
+        question: { ru: "Как посмотреть проект до окончательной оплаты?", en: "How can I review the project before final payment?" },
+        answer: {
+          ru: "Если для проекта подходит тестовый адрес, пришлю ссылку, по которой можно проверить, как всё работает. Согласованные правки внесу перед передачей проекта.",
+          en: "If a preview link makes sense for the project, I’ll share one so you can try it out. I’ll make the agreed revisions before delivery."
         }
       },
       {
@@ -152,8 +165,8 @@ window.CONTENT = {
       {
         question: { ru: "Как происходит оплата?", en: "How does payment work?" },
         answer: {
-          ru: "Способ, валюта и условия оплаты согласовываются до начала работы.",
-          en: "The payment method, currency and terms are agreed upon before work begins."
+          ru: "Способ, валюту и условия оплаты согласуем до начала работы. Для небольших проектов можем договориться об оплате после проверки готового результата. Для более крупных проектов возможна поэтапная оплата.",
+          en: "We agree on the payment method, currency and terms before work begins. For smaller projects, we can agree on payment after you review the finished work. For larger projects, payment can be split into stages."
         }
       },
       {
@@ -172,7 +185,20 @@ window.CONTENT = {
 
   hero: {
     role:  { ru: "Разработчик", en: "Developer" },
-    focus: { ru: "ПО · Веб-разработка · Автоматизация", en: "Software · Web · Automation" }
+    focus: { ru: "ПО · Веб-разработка · Автоматизация", en: "Software · Web · Automation" },
+    terms: { ru: "Возможна работа без предоплаты", en: "No upfront payment required for some projects" }
+  },
+
+  workTerms: {
+    title: { ru: "Сначала результат.", en: "Results first." },
+    text: {
+      ru: "Для небольших проектов возможна оплата после проверки готового результата. Условия более крупных проектов обсуждаются заранее.",
+      en: "For smaller projects, payment after reviewing the completed work is possible. Payment terms for larger projects are agreed in advance."
+    },
+    pricing: { ru: "Предварительное обсуждение стоимости.", en: "Upfront discussion of pricing." },
+    preview: { ru: "Демонстрация проекта до окончательной оплаты.", en: "Project demonstration before final payment." },
+    revisions: { ru: "Согласованные правки перед передачей.", en: "Agreed revisions before delivery." },
+    more: { ru: "Подробнее об условиях работы", en: "Learn more about the process" }
   },
 
   about: {

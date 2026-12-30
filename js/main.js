@@ -62,6 +62,17 @@
   $('footer span').lastChild.textContent = ' ' + C.name;
   const hero = $('.hero');
   const mark = $('.wordmark');
+  const heroDescription = $('.hero-intro p');
+  const cue = $('.cue');
+  // Preserve the mobile cue's original alignment when the description wraps.
+  const cueLayout = new ResizeObserver(() => {
+    const descriptionHeight = heroDescription.getBoundingClientRect().height;
+    const cueHeight = cue.getBoundingClientRect().height;
+    const offset = Math.max(0, (descriptionHeight - cueHeight) / 2);
+    cue.style.setProperty('--cue-offset', `${offset}px`);
+  });
+  cueLayout.observe(heroDescription);
+  cueLayout.observe(cue);
   const letters = [...C.name].map(ch => { const s = make('span', '', mark); s.textContent = ch; s.setAttribute('aria-hidden', 'true'); return s; });
   mark.setAttribute('aria-label', C.name);
   const wideHero = () => innerWidth > 860 || (innerWidth >= 560 && innerHeight <= 560);
@@ -417,8 +428,8 @@
     fillSheet();
   }
   window.bindLanguageSwitch({
-    anchors: '.hero, .about, .ribbons, .projects, .projects .pin-spacer, .touch-reel .project-reel, .flat:not(.touch-reel) .slide, .projects-more, .stack, .contact',
-    text: '.bar nav, .hero-foot, .statement, .ribbons, .projects-head, .slide-info, .slide-giant, .projects-more a, .stack-copy, .contact-in, footer',
+    anchors: '.hero, .about, .ribbons, .projects, .projects .pin-spacer, .touch-reel .project-reel, .flat:not(.touch-reel) .slide, .projects-more, .stack, .work-terms, .contact',
+    text: '.bar nav, .hero-foot, .statement, .ribbons, .projects-head, .slide-info, .slide-giant, .projects-more a, .stack-copy, .work-terms-in, .contact-in, footer',
     translate() {
       lang = lang === 'ru' ? 'en' : 'ru';
       try { localStorage.setItem('lang', lang); } catch {}

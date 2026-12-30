@@ -54,8 +54,14 @@
     <section class="hero" id="top">
       <h1 class="wordmark" aria-label="soulyix"></h1>
       <div class="hero-foot">
-        <p><span class="hero-role" data-t="hero.role"></span><br>
-          <span class="hero-focus" data-t="hero.focus"></span></p>
+        <div class="hero-intro">
+          <p><span class="hero-role" data-t="hero.role"></span><br>
+            <span class="hero-focus" data-t="hero.focus"></span></p>
+          <a class="work-link hero-terms" href="services.html#process">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4 2.6 7 7 10 4.4-3 7-6 7-10V6z"/></svg>
+            <span data-t="hero.terms"></span>
+          </a>
+        </div>
         <a class="cue" href="#about"><span class="cue-ring"></span><span data-t="ui.scroll"></span></a>
       </div>
     </section>
@@ -92,6 +98,21 @@
           <div class="layer-info" aria-live="polite"><p class="layer-note"></p><ul class="layer-items"></ul></div>
         </div>
         <div class="iso" aria-hidden="true"><div class="plates"></div></div>
+      </div>
+    </section>
+
+    <section class="work-terms" aria-labelledby="work-terms-title">
+      <div class="work-terms-in">
+        <div class="work-terms-copy">
+          <h2 id="work-terms-title" data-t="workTerms.title"></h2>
+          <p data-t="workTerms.text"></p>
+        </div>
+        <ul class="work-terms-list" role="list">
+          <li data-t="workTerms.pricing"></li>
+          <li data-t="workTerms.preview"></li>
+          <li data-t="workTerms.revisions"></li>
+        </ul>
+        <a class="work-link work-terms-more" href="services.html#process"><span data-t="workTerms.more"></span><span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
