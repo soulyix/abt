@@ -28,7 +28,7 @@
     return el;
   }
   $('.brand').firstChild.textContent = name;
-  $('footer span').textContent = '© ' + name;
+  $('.footer-copy').textContent = `© ${new Date().getFullYear()} ${name}`;
   bind($('h1'), ui.prices);
   bind($('#directions'), services.directionsTitle);
   bind($('#pricing'), services.pricingTitle);
@@ -36,9 +36,7 @@
   bind($('.currency-note'), services.paymentNote);
   bind($('#process'), services.processTitle);
   bind($('#faq'), services.faqTitle);
-  const telegram = $('footer a');
-  telegram.href = services.telegram.url;
-  bind(telegram, services.telegram.label);
+  bind($('.back-to-top span'), ui.top);
   const icons = {
     page: '<rect x="3" y="6" width="42" height="36" rx="5"/><path d="M3 16h42M10 11h1m5 0h1M10 24h18m-18 7h11"/>',
     layers: '<path d="M24 4 2 16l22 12 22-12ZM2 24l22 12 22-12M2 32l22 12 22-12"/>',

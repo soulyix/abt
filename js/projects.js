@@ -6,7 +6,7 @@
   try { lang = localStorage.getItem('lang') || lang; } catch {}
   const t = value => value?.[lang] ?? value?.ru ?? value ?? '';
   $('.brand').firstChild.textContent = name;
-  $('footer span').textContent = '© ' + name;
+  $('.footer-copy').textContent = `© ${new Date().getFullYear()} ${name}`;
   let selected = '';
   const collection = $('.collection');
   const filters = $('.filters');
@@ -100,7 +100,7 @@
     document.title = t(ui.catalog) + ' - ' + name;
     $('h1 span').textContent = t(ui.catalog);
     $('.home span').textContent = labels[lang].home;
-    $('footer a').textContent = labels[lang].back;
+    $('.back-to-top span').textContent = t(ui.top);
     document.querySelectorAll('.lang span').forEach(el => el.classList.toggle('on', el.dataset.lang === lang));
     filters.setAttribute('aria-label', labels[lang].filter);
     for (const button of filters.children) {

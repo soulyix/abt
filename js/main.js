@@ -59,7 +59,7 @@
 
   /* Wordmark */
   $('.brand').firstChild.textContent = C.name;
-  $('footer span').lastChild.textContent = ' ' + C.name;
+  $('.footer-copy').lastChild.textContent = ' ' + C.name;
   const hero = $('.hero');
   const mark = $('.wordmark');
   const heroDescription = $('.hero-intro p');
