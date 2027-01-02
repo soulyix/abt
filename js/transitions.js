@@ -1,3 +1,42 @@
+window.bindSectionNavigation = function (scrollToSection = target => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+}) {
+  function goToSection(target) {
+    scrollToSection(target);
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || link.target || link.hasAttribute('download')) return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    goToSection(target);
+  });
+
+  if (location.protocol === 'file:') return;
+  const url = new URL(location.href);
+  const hash = url.hash;
+  url.hash = '';
+  url.pathname = url.pathname.replace(/\/index\.html$/, '/');
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  if (!hash) return;
+  let id;
+  try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+  const target = document.getElementById(id);
+  if (target) {
+    // Wait for the page layout before using the incoming fragment.
+    addEventListener('load', async () => {
+      await document.fonts.ready;
+      goToSection(target);
+    }, { once: true });
+  }
+};
+
 // Keep the visible section in place while translated text reflows above it.
 window.bindLanguageSwitch = function ({ anchors, text, translate, restore }) {
   const button = document.querySelector('.lang');

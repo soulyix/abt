@@ -1,7 +1,7 @@
 /*
-  ВЕСЬ КОНТЕНТ САЙТА - ЗДЕСЬ.
-  Поля вида { ru: "...", en: "..." } переключаются кнопкой RU/EN.
-  Картинки: положите файл в assets/ и впишите путь в image.
+  Edit the portfolio content here. See README.md for page URLs and preview instructions.
+  The RU/EN switch uses fields such as { ru: "...", en: "..." }.
+  Set project media paths relative to the site directory, for example assets/projects/example.webp.
 */
 window.CONTENT = {
   name: "soulyix",

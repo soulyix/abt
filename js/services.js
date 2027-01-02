@@ -116,4 +116,5 @@
   });
   render();
   renderCurrency();
+  window.bindSectionNavigation();
 })();

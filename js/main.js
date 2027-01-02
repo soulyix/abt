@@ -48,14 +48,12 @@
     gsap.ticker.lagSmoothing(0);
   }
   const scrollToY = y => lenis ? lenis.scrollTo(y, { duration: 1.4 }) : scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
-  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
-    const target = $(a.getAttribute('href'));
-    if (!target) return;
-    e.preventDefault();
+  window.bindSectionNavigation(target => {
     const offset = touch && (target.id === 'about' || target.id === 'projects') ? barHeight : 0;
+    // ScrollTrigger pins can expand the page before Lenis updates its scroll limit.
+    lenis?.resize();
     scrollToY(target.getBoundingClientRect().top + scrollY - offset);
-    target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true });
-  }));
+  });
 
   /* Wordmark */
   $('.brand').firstChild.textContent = C.name;

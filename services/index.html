@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111b">
+  <title>Услуги и цены - soulyix</title>
+  <meta name="description" content="Разработка и доработка сайтов, Telegram-боты и автоматизация. Ориентировочные цены и ответы на вопросы.">
+  <link rel="canonical" href="https://soulyix.space/services/">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" sizes="any">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="soulyix.space">
+  <meta property="og:title" content="Услуги и цены - soulyix">
+  <meta property="og:description" content="Разработка и доработка сайтов, Telegram-боты и автоматизация. Ориентировочные цены и ответы на вопросы.">
+  <meta property="og:url" content="https://soulyix.space/services/">
+  <meta property="og:image" content="https://soulyix.space/assets/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <script>
+    // Chromium blocks font preloads on file URLs. CSS still loads the local files.
+    if (location.protocol !== 'file:') {
+      for (const font of ['dela-gothic-one-latin-400-normal', 'onest-cyrillic-wght-normal', 'onest-latin-wght-normal', 'unbounded-cyrillic-wght-normal', 'unbounded-latin-wght-normal']) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'font';
+        link.type = 'font/woff2';
+        link.crossOrigin = 'anonymous';
+        link.href = '../assets/fonts/' + font + '.woff2';
+        document.head.append(link);
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/services.css">
+</head>
+<body id="top" class="winter-scene">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <header class="bar">
+    <a class="brand" href="../">soulyix<span>.space</span></a>
+    <a class="home" href="../">
+      <svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M23 10H2m8-8-8 8 8 8"/></svg>
+      <span></span>
+    </a>
+    <button class="lang" type="button" aria-label="Switch language / Сменить язык"><span data-lang="ru">RU</span><span data-lang="en">EN</span></button>
+  </header>
+  <main id="prices">
+    <h1 id="title"></h1>
+    <section aria-labelledby="directions">
+      <h2 id="directions"></h2>
+      <div class="offers"></div>
+    </section>
+    <section class="split" aria-labelledby="pricing">
+      <div>
+        <h2 id="pricing"></h2>
+        <p class="pricing-note"></p>
+      </div>
+      <div class="pricing-list">
+        <div class="currency-switch" role="group">
+          <button type="button" data-currency="KZT" aria-pressed="true">₸ KZT</button>
+          <button type="button" data-currency="RUB" aria-pressed="false">₽ RUB</button>
+          <button type="button" data-currency="USD" aria-pressed="false">$ USD</button>
+        </div>
+        <ul class="rates" role="list"></ul>
+        <p class="currency-note"></p>
+      </div>
+    </section>
+    <section class="split" aria-labelledby="process">
+      <h2 id="process" tabindex="-1"></h2>
+      <ol class="steps" role="list"></ol>
+    </section>
+    <section class="split" aria-labelledby="faq">
+      <h2 id="faq"></h2>
+      <div class="questions"></div>
+    </section>
+  </main>
+  <footer>
+    <span class="footer-copy">© 2026 soulyix</span>
+    <span class="visit-counter" hidden>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+      <span class="visit-counts"></span>
+    </span>
+    <a class="back-to-top btn" href="#top">
+      <span>Вернуться наверх</span>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 11V2m-4 4 4-4 4 4"/></svg>
+    </a>
+  </footer>
+  <noscript>Для просмотра услуг включите JavaScript.</noscript>
+  <script src="../js/content.js"></script>
+  <script src="../js/transitions.js"></script>
+  <script src="../js/sky.js"></script>
+  <script src="../js/services.js"></script>
+  <script src="../js/winter-scene.js"></script>
+  <script src="../js/visits.js" async></script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 (() => {
   const { categories, projects, ui, defaultLang, catalog: labels, name } = window.CONTENT;
   const $ = selector => document.querySelector(selector);
+  const siteRoot = new URL('../', document.baseURI);
+  const projectUrl = path => new URL(path, siteRoot).href;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let lang = defaultLang;
   try { lang = localStorage.getItem('lang') || lang; } catch {}
@@ -17,11 +19,11 @@
     card.style.setProperty('--bg', project.bg);
     if (project.ratio) card.style.setProperty('--preview-ratio', project.ratio);
     const demo = find('.demo'), source = find('.source');
-    demo.href = project.url || project.video || project.image;
+    demo.href = projectUrl(project.url || project.video || project.image);
     const svg = !project.source && project.image?.endsWith('.svg');
-    if (project.source) source.href = project.source;
+    if (project.source) source.href = projectUrl(project.source);
     else if (svg) {
-      source.href = project.image;
+      source.href = projectUrl(project.image);
       source.download = '';
     } else source.remove();
 
@@ -29,8 +31,8 @@
       const video = document.createElement('video');
       video.controls = video.playsInline = true;
       video.preload = 'none';
-      if (project.image) video.poster = project.image;
-      video.src = project.video;
+      if (project.image) video.poster = projectUrl(project.image);
+      video.src = projectUrl(project.video);
       find('.preview').append(video);
     } else {
       const link = demo.cloneNode(false);
@@ -38,7 +40,7 @@
       const image = new Image();
       image.alt = '';
       image.loading = i ? 'lazy' : 'eager';
-      image.src = project.image;
+      image.src = projectUrl(project.image);
       link.append(image);
       find('.preview').append(link);
     }
@@ -119,4 +121,5 @@
     }
   });
   translate();
+  window.bindSectionNavigation();
 })();
