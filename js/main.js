@@ -47,12 +47,14 @@
     gsap.ticker.add(time => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
   }
-  const scrollToY = y => lenis ? lenis.scrollTo(y, { duration: 1.4 }) : scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
-  window.bindSectionNavigation(target => {
+  const scrollToY = (y, immediate = false) => lenis
+    ? lenis.scrollTo(y, { duration: 1.4, immediate })
+    : scrollTo({ top: y, behavior: immediate || reduced ? 'instant' : 'smooth' });
+  window.bindSectionNavigation((target, immediate) => {
     const offset = touch && (target.id === 'about' || target.id === 'projects') ? barHeight : 0;
     // ScrollTrigger pins can expand the page before Lenis updates its scroll limit.
     lenis?.resize();
-    scrollToY(target.getBoundingClientRect().top + scrollY - offset);
+    scrollToY(target.getBoundingClientRect().top + scrollY - offset, immediate);
   });
 
   /* Wordmark */

@@ -1,40 +1,86 @@
-window.bindSectionNavigation = function (scrollToSection = target => {
+window.bindSectionNavigation = function (scrollToSection = (target, immediate) => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+  target.scrollIntoView({ behavior: immediate || reduced ? 'instant' : 'smooth' });
 }) {
-  function goToSection(target) {
-    scrollToSection(target);
+  const destinationKey = 'section-navigation';
+  const localFile = location.protocol === 'file:';
+
+  function findSection(hash) {
+    try { return document.getElementById(decodeURIComponent(hash.slice(1))); } catch { return null; }
+  }
+
+  function goToSection(target, immediate = false) {
+    scrollToSection(target, immediate);
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
   }
 
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest('a[href^="#"]');
-    if (!link || link.target || link.hasAttribute('download')) return;
-    const target = document.getElementById(link.hash.slice(1));
-    if (!target) return;
+    const link = event.target.closest('a[href]');
+    if (!link?.hash || link.origin !== location.origin || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href);
+    const hash = url.hash;
+    url.hash = '';
+
+    if (url.pathname === location.pathname && url.search === location.search) {
+      const target = findSection(hash);
+      if (!target) return;
+      event.preventDefault();
+      goToSection(target);
+      return;
+    }
+
+    // Pass the section to the next page without putting its fragment in the URL.
+    if (localFile) return;
+    try {
+      sessionStorage.setItem(destinationKey, JSON.stringify({ url: url.href, hash }));
+    } catch { return; }
     event.preventDefault();
-    goToSection(target);
+    location.assign(url);
   });
 
-  if (location.protocol === 'file:') return;
-  const url = new URL(location.href);
-  const hash = url.hash;
-  url.hash = '';
-  url.pathname = url.pathname.replace(/\/index\.html$/, '/');
-  if (url.href !== location.href) history.replaceState(history.state, '', url);
-  if (!hash) return;
-  let id;
-  try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
-  const target = document.getElementById(id);
-  if (target) {
-    // Wait for the page layout before using the incoming fragment.
-    addEventListener('load', async () => {
-      await document.fonts.ready;
-      goToSection(target);
-    }, { once: true });
+  if (localFile) return;
+
+  function cleanURL() {
+    const url = new URL(location.href);
+    url.hash = '';
+    url.pathname = url.pathname.replace(/\/index\.html$/, '/');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
   }
+
+  function followFragment() {
+    const target = findSection(location.hash);
+    if (target) goToSection(target, true);
+    cleanURL();
+  }
+
+  addEventListener('hashchange', followFragment);
+
+  const initialURL = location.href;
+  let destination;
+  try {
+    const saved = sessionStorage.getItem(destinationKey);
+    sessionStorage.removeItem(destinationKey);
+    destination = JSON.parse(saved);
+  } catch {}
+
+  const section = destination?.url === initialURL ? findSection(destination.hash) : null;
+  if (!location.hash && !section) {
+    cleanURL();
+    return;
+  }
+
+  // Wait for the page layout before scrolling to the incoming section.
+  addEventListener('load', async () => {
+    await document.fonts.ready;
+    if (location.href !== initialURL) return;
+    if (location.hash) followFragment();
+    else {
+      goToSection(section);
+      cleanURL();
+    }
+  }, { once: true });
 };
 
 // Keep the visible section in place while translated text reflows above it.
